@@ -12,6 +12,8 @@ namespace Among_Us_ModManager
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
                          "AmongUsModManager", "WindowConfig.json");
 
+        private AppWindowConfig appConfig = new AppWindowConfig();
+
         public MainWindow()
         {
             InitializeComponent();
@@ -30,16 +32,15 @@ namespace Among_Us_ModManager
                 if (File.Exists(configPath))
                 {
                     var json = File.ReadAllText(configPath);
-                    var config = JsonSerializer.Deserialize<WindowConfig>(json);
-                    if (config != null)
-                    {
-                        Width = config.Width;
-                        Height = config.Height;
-                        Top = config.Top;
-                        Left = config.Left;
-                        WindowState = config.IsMaximized ? WindowState.Maximized : WindowState.Normal;
-                    }
+                    appConfig = JsonSerializer.Deserialize<AppWindowConfig>(json) ?? new AppWindowConfig();
                 }
+
+                var config = appConfig.MainWindow;
+                Width = config.Width;
+                Height = config.Height;
+                Top = config.Top;
+                Left = config.Left;
+                WindowState = config.IsMaximized ? WindowState.Maximized : WindowState.Normal;
             }
             catch
             {
@@ -60,11 +61,13 @@ namespace Among_Us_ModManager
                     IsMaximized = this.WindowState == WindowState.Maximized
                 };
 
+                appConfig.MainWindow = config;
+
                 var dir = Path.GetDirectoryName(configPath);
                 if (!Directory.Exists(dir))
                     Directory.CreateDirectory(dir);
 
-                var json = JsonSerializer.Serialize(config);
+                var json = JsonSerializer.Serialize(appConfig, new JsonSerializerOptions { WriteIndented = true });
                 File.WriteAllText(configPath, json);
             }
             catch
@@ -73,7 +76,6 @@ namespace Among_Us_ModManager
             }
         }
 
-        // ウィンドウが閉じられる直前にサイズ保存
         protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
         {
             SaveWindowSize();
@@ -93,5 +95,11 @@ namespace Among_Us_ModManager
         public double Top { get; set; } = 100;
         public double Left { get; set; } = 100;
         public bool IsMaximized { get; set; } = false;
+    }
+
+    public class AppWindowConfig
+    {
+        public WindowConfig MainWindow { get; set; } = new WindowConfig();
+        public WindowConfig SettingsWindow { get; set; } = new WindowConfig();
     }
 }
