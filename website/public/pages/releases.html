@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-4B0T34E7SF"></script>
+  <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-4B0T34E7SF');</script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="root" content="../">
+  <title>ダウンロード — Among Us Mod Manager</title>
+  <link rel="icon" type="image/png" href="../assets/Icon.png">
+  <style>
+    .release-body{font-size:.87em;color:var(--text-sec);line-height:1.75;margin:9px 0 13px;}
+    .release-body h1,.release-body h2,.release-body h3{color:var(--text);font-size:.95em;margin:7px 0 4px;}
+    .release-body ul{padding-left:17px;} .release-body li{margin-bottom:3px;}
+    .latest-badge{display:inline-block;font-family:var(--mono);font-size:.66em;background:var(--accent);color:#fff;padding:2px 8px;border-radius:20px;margin-left:7px;vertical-align:middle;}
+  </style>
+  <link rel="stylesheet" href="../common.css">
+</head>
+<body>
+<button id="hamburger">☰</button>
+<aside id="sidebar"></aside>
+<main>
+  <div class="container">
+    <h1 class="page-title">ダウンロード</h1>
+    <p class="page-desc">ソースコードは<a href="https://github.com/Tabasco1410/AmongUsModManager" target="_blank">GitHub</a>で公開しています。</p>
+    <div class="section-label">最新バージョン</div>
+    <div id="release-latest">読み込み中...</div>
+    <div class="section-label" style="margin-top:28px;">過去のリリース</div>
+    <div id="release-list">読み込み中...</div>
+    <footer class="page-footer">&copy; 2025 Among Us Mod Manager / Tabasco1410</footer>
+  </div>
+</main>
+<button id="back-to-top">↑</button>
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<script src="../common.js"></script>
+<script>
+fetch('https://api.github.com/repos/Tabasco1410/AmongUsModManager/releases')
+  .then(r => r.json())
+  .then(data => {
+    function render(r, isLatest) {
+      const assets = r.assets.map(a => `<a class="btn btn-primary" href="${a.browser_download_url}">↓ ${a.name}</a>`).join('');
+      const date = new Date(r.published_at).toLocaleDateString('ja-JP',{year:'numeric',month:'long',day:'numeric'});
+      return `<div class="card" style="margin-bottom:11px;">
+        <div style="font-weight:600;font-size:1.02em;margin-bottom:3px;">${r.name||r.tag_name}${isLatest?'<span class="latest-badge">latest</span>':''}</div>
+        <div class="meta">${date}</div>
+        <div class="release-body">${marked.parse(r.body||'')}</div>
+        ${assets||'<span style="font-size:.82em;color:var(--text-dim)">アセットなし</span>'}
+      </div>`;
+    }
+    document.getElementById('release-latest').innerHTML = render(data[0], true);
+    document.getElementById('release-list').innerHTML = data.slice(1).length
+      ? data.slice(1).map(r => render(r, false)).join('')
+      : '<p style="font-size:.88em;color:var(--text-sec)">過去のリリースはありません。</p>';
+  })
+  .catch(() => { document.getElementById('release-latest').textContent = '読み込みに失敗しました。'; });
+</script>
+</body>
+</html>

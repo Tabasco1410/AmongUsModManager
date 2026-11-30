@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-4B0T34E7SF"></script>
+  <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-4B0T34E7SF');</script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Among Us Mod Manager</title>
+  <link rel="icon" type="image/png" href="assets/Icon.png">
+  <style>
+    :root {
+      --accent-rgb: 0, 122, 255;
+    }
+    .hero { padding: 48px 0 32px; }
+    .hero-eye { font-family:var(--mono); font-size:0.75em; letter-spacing:0.12em; text-transform:uppercase; color:var(--accent); margin-bottom:12px; }
+    .hero-title { font-size:2.8em; font-weight:800; letter-spacing:-0.04em; line-height:1.1; margin-bottom:16px; }
+    .hero-title span { color:var(--accent); }
+    .hero-sub { font-size:0.95em; color:var(--text-sec); max-width:500px; line-height:1.7; margin-bottom:32px; }
+    .hero-actions { display:flex; gap:12px; flex-wrap:wrap; align-items: center; }
+    
+    #dl-btn { 
+      font-size: 1.15em; 
+      padding: 14px 28px; 
+      font-weight: 700; 
+      box-shadow: 0 4px 15px rgba(0,0,0,0.15);
+      cursor: pointer;
+      text-decoration: none;
+    }
+
+    .stats { display:grid; grid-template-columns:repeat(2,1fr); gap:11px; margin:26px 0; }
+    .stat { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-lg); padding:16px 18px; }
+    .stat-val { font-family:var(--mono); font-size:1.4em; font-weight:600; margin-bottom:3px; }
+    .stat-label { font-size:0.76em; color:var(--text-sec); }
+
+    .asset-list { display: grid; gap: 8px; margin-top: 16px; }
+    .asset-link { 
+      display: flex; 
+      align-items: center; 
+      justify-content: space-between; 
+      padding: 12px 16px; 
+      background: var(--surface); 
+      border: 1px solid var(--border); 
+      border-radius: var(--radius-md); 
+      text-decoration: none; 
+      color: var(--text);
+      transition: all 0.2s;
+    }
+    .asset-link:hover { border-color: var(--accent); background: rgba(255,255,255,0.02); }
+    .asset-link.is-exe { border: 2px solid var(--accent); background: rgba(var(--accent-rgb), 0.05); }
+    .asset-info { display: flex; flex-direction: column; gap: 2px; }
+    .asset-name { font-weight: 600; font-size: 0.9em; }
+    .asset-meta { font-size: 0.75em; color: var(--text-sec); }
+    .asset-badge { font-size: 0.7em; padding: 2px 8px; border-radius: 4px; background: var(--border); color: var(--text-sec); font-weight: 700; }
+    .asset-link.is-exe .asset-badge { background: var(--accent); color: #fff; }
+
+    .release-body { font-size: 0.85em; color: var(--text-sec); line-height: 1.75; margin: 9px 0 20px; border-bottom: 1px solid var(--border); padding-bottom: 20px; }
+    .release-body h1, .release-body h2, .release-body h3 { color: var(--text); font-size: 0.95em; margin: 12px 0 6px; }
+    .release-body ul { padding-left: 17px; }
+
+    #news-modal, #dl-modal {
+      display: none;
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background: rgba(0,0,0,0.8);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+    }
+    #news-modal.show, #dl-modal.show { display: flex; }
+    
+    #news-modal-inner, #dl-modal-inner {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      max-width: 600px;
+      width: 90%;
+      max-height: 80vh;
+      overflow-y: auto;
+    }
+    #news-modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    #news-modal-header h3 { margin: 0; font-size: 1.2em; }
+    #news-modal-header button { background: none; border: none; color: var(--text-sec); cursor: pointer; font-size: 1.5em; }
+    #news-modal-date { font-size: 0.8em; color: var(--text-sec); margin-bottom: 16px; }
+
+    @media(max-width:600px){ .hero-title{font-size:2.1em;} }
+
+    /* ── Gallery ── */
+    .gallery-wrap { margin-bottom: 14px; }
+    .gallery-main {
+      position: relative;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      margin-bottom: 8px;
+      aspect-ratio: 16/9;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #gallery-img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+      transition: opacity 0.2s ease;
+    }
+    .gallery-caption {
+      position: absolute;
+      bottom: 0; left: 0; right: 0;
+      background: linear-gradient(transparent, rgba(0,0,0,0.55));
+      color: #fff;
+      font-size: 0.78em;
+      padding: 18px 14px 10px;
+      pointer-events: none;
+    }
+    .gallery-thumbs {
+      display: flex;
+      gap: 7px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      scrollbar-width: thin;
+    }
+    .gallery-thumbs::-webkit-scrollbar { height: 4px; }
+    .gallery-thumbs::-webkit-scrollbar-track { background: transparent; }
+    .gallery-thumbs::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 4px; }
+    .gallery-thumb {
+      flex-shrink: 0;
+      width: 100px;
+      aspect-ratio: 16/9;
+      object-fit: cover;
+      border-radius: 5px;
+      border: 2px solid var(--border);
+      cursor: pointer;
+      opacity: 0.6;
+      transition: all 0.15s;
+    }
+    .gallery-thumb:hover { opacity: 0.85; border-color: var(--border2); }
+    .gallery-thumb.active { opacity: 1; border-color: var(--accent); }
+
+    /* ── Lightbox ── */
+    #lightbox {
+      display: none;
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.92);
+      z-index: 3000;
+      align-items: center;
+      justify-content: center;
+    }
+    #lightbox.show { display: flex; }
+    #lightbox-inner {
+      position: relative;
+      max-width: min(92vw, 1200px);
+      max-height: 90vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    #lightbox-img {
+      max-width: 100%;
+      max-height: calc(90vh - 36px);
+      object-fit: contain;
+      border-radius: 8px;
+      display: block;
+      transition: opacity 0.18s ease;
+      box-shadow: 0 8px 48px rgba(0,0,0,0.6);
+    }
+    #lightbox-label {
+      margin-top: 10px;
+      color: rgba(255,255,255,0.7);
+      font-size: 0.82em;
+      font-family: var(--sans);
+    }
+    #lightbox-close {
+      position: fixed; top: 18px; right: 22px;
+      background: rgba(255,255,255,0.12);
+      border: none; border-radius: 50%;
+      width: 38px; height: 38px;
+      color: #fff; font-size: 1.1em;
+      cursor: pointer; line-height: 1;
+      transition: background 0.15s;
+    }
+    #lightbox-close:hover { background: rgba(255,255,255,0.25); }
+    #lightbox-prev, #lightbox-next {
+      position: fixed; top: 50%; transform: translateY(-50%);
+      background: rgba(255,255,255,0.1);
+      border: none; border-radius: 50%;
+      width: 46px; height: 46px;
+      color: #fff; font-size: 1.6em;
+      cursor: pointer; line-height: 1;
+      transition: background 0.15s;
+    }
+    #lightbox-prev:hover, #lightbox-next:hover { background: rgba(255,255,255,0.25); }
+    #lightbox-prev { left: 18px; }
+    #lightbox-next { right: 18px; }
+
+    #gallery-img { cursor: zoom-in; }
+  </style>
+  <link rel="stylesheet" href="common.css">
+</head>
+<body>
+
+<div id="news-modal">
+  <div id="news-modal-inner">
+    <div id="news-modal-header">
+      <h3 id="news-modal-title"></h3>
+      <button onclick="closeNewsModal()">✕</button>
+    </div>
+    <div id="news-modal-date"></div>
+    <div id="news-modal-body"><div id="news-modal-loading">読み込み中...</div></div>
+  </div>
+</div>
+
+<div id="dl-modal">
+  <div id="dl-modal-inner">
+    <div id="news-modal-header">
+      <h3>ダウンロードするファイルを選択</h3>
+      <button onclick="closeDlModal()">✕</button>
+    </div>
+    <div id="dl-modal-body">
+      <div class="asset-list" id="modal-asset-list"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Lightbox -->
+<div id="lightbox">
+  <button id="lightbox-close">✕</button>
+  <button id="lightbox-prev">‹</button>
+  <button id="lightbox-next">›</button>
+  <div id="lightbox-inner">
+    <img id="lightbox-img" src="" alt="">
+    <div id="lightbox-label"></div>
+  </div>
+</div>
+
+<button id="hamburger">☰</button>
+<aside id="sidebar"></aside>
+
+<main>
+  <div class="container">
+    <div class="hero">
+    <div class="hero-copy">
+      <div class="hero-eye">WINDOWS DESKTOP APP</div>
+      <h1 class="hero-title">Among Us<br><span>Mod Manager</span></h1>
+      <p class="hero-sub">Modのインストールや更新を管理する、Windows向けのデスクトップアプリです。</p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" id="dl-btn">情報を取得中...</a>
+        <a class="btn" href="https://discord.gg/nFhkYmf9At" target="_blank">Discord</a>
+        <a class="btn" href="https://github.com/Tabasco1410/AmongUsModManager" target="_blank">GitHub</a>
+      </div>
+    </div>
+    <div class="hero-showcase">
+      <div class="section-label">アプリの画面</div>
+      <div class="gallery-main">
+        <img id="gallery-img" src="images/Dark_Home.png" alt="スクリーンショット">
+        <div class="gallery-caption" id="gallery-caption">ホーム（ダーク）</div>
+      </div>
+      <div class="gallery-thumbs" id="gallery-thumbs"></div>
+      </div>
+    </div>
+
+    <div class="stats">
+      <div class="stat"><div class="stat-val" id="stat-ver">—</div><div class="stat-label">最新バージョン</div></div>
+      <div class="stat"><div class="stat-val">Windows</div><div class="stat-label">対応OS</div></div>
+    </div>
+
+    <div class="section-label" style="margin-top:28px;">最新のお知らせ</div>
+    <div id="home-news">読み込み中...</div>
+
+    <div class="section-label" style="margin-top:28px;">最新リリースと全ファイル</div>
+    <div id="home-release">読み込み中...</div>
+
+    <footer class="page-footer">&copy; 2025 Among Us Mod Manager / Tabasco1410</footer>
+  </div>
+</main>
+
+<button id="back-to-top">↑</button>
+
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<script src="common.js"></script>
+
+<script>
+function openNewsModal(item) {
+  document.getElementById('news-modal-title').textContent = item.title;
+  document.getElementById('news-modal-date').textContent = new Date(item.date).toLocaleDateString('ja-JP',{year:'numeric',month:'long',day:'numeric'});
+  const body = document.getElementById('news-modal-body');
+  body.innerHTML = '<div id="news-modal-loading">読み込み中...</div>';
+  document.getElementById('news-modal').classList.add('show');
+  document.body.style.overflow = 'hidden';
+  
+  fetch(`News/${item.contentFile}`)
+    .then(r => { if(!r.ok) throw new Error(); return r.text(); })
+    .then(md => { body.innerHTML = marked.parse(md); })
+    .catch(() => { body.innerHTML = '<p style="color:var(--text-sec)">読み込みに失敗しました。</p>'; });
+}
+
+function closeNewsModal() {
+  document.getElementById('news-modal').classList.remove('show');
+  document.body.style.overflow = '';
+}
+
+function openDlModal() {
+  document.getElementById('dl-modal').classList.add('show');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeDlModal() {
+  document.getElementById('dl-modal').classList.remove('show');
+  document.body.style.overflow = '';
+}
+
+document.getElementById('news-modal').addEventListener('click', function(e){ if(e.target===this) closeNewsModal(); });
+document.getElementById('dl-modal').addEventListener('click', function(e){ if(e.target===this) closeDlModal(); });
+document.addEventListener('keydown', e => { 
+  if(e.key==='Escape') {
+    closeNewsModal();
+    closeDlModal();
+  }
+});
+
+async function fetchData() {
+  try {
+    const [vRes, nRes, rRes] = await Promise.all([
+      fetch('https://api.github.com/repos/Tabasco1410/AmongUsModManager/releases/latest'),
+      fetch('News.json'),
+      fetch('https://api.github.com/repos/Tabasco1410/AmongUsModManager/releases')
+    ]);
+
+    if (!vRes.ok || !nRes.ok || !rRes.ok) throw new Error();
+
+    const vData = await vRes.json();
+    const nData = await nRes.json();
+    const rData = await rRes.json();
+
+    document.getElementById('stat-ver').textContent = vData.tag_name || '—';
+
+    nData.sort((a,b) => new Date(b.date)-new Date(a.date));
+    const n = nData[0];
+    const newsContainer = document.getElementById('home-news');
+    if(n) {
+      const dateStr = new Date(n.date).toLocaleDateString('ja-JP',{year:'numeric',month:'long',day:'numeric'});
+      const nc = document.createElement('div');
+      nc.className = 'card card-hover';
+      nc.style.cursor = 'pointer';
+      nc.innerHTML = `<div class="meta">${dateStr}</div><div style="font-weight:600;margin-bottom:3px;">${n.title}</div><div style="font-size:0.82em;color:var(--text-dim);margin-top:5px;">クリックして読む →</div>`;
+      nc.addEventListener('click', () => openNewsModal(n));
+      newsContainer.innerHTML = '';
+      newsContainer.appendChild(nc);
+    } else {
+      newsContainer.textContent = "お知らせはありません。";
+    }
+
+    const latest = rData[0];
+    const dlBtn = document.getElementById('dl-btn');
+    if(latest) {
+      dlBtn.textContent = `↓ ${latest.tag_name} をダウンロード`;
+      dlBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        openDlModal();
+      });
+
+      const assetHtml = latest.assets.map(a => {
+        const isExe = a.name.toLowerCase().endsWith('.exe');
+        const size = (a.size / (1024 * 1024)).toFixed(2) + ' MB';
+        return `
+          <a href="${a.browser_download_url}" class="asset-link ${isExe ? 'is-exe' : ''}">
+            <div class="asset-info">
+              <span class="asset-name">${a.name}</span>
+              <span class="asset-meta">${size}</span>
+            </div>
+            <span class="asset-badge">${isExe ? '推奨' : 'FILE'}</span>
+          </a>`;
+      }).join('');
+
+      document.getElementById('modal-asset-list').innerHTML = assetHtml;
+      document.getElementById('home-release').innerHTML = `
+        <div class="card">
+          <div style="font-weight:700;font-size:1.1em;margin-bottom:4px;">${latest.name||latest.tag_name}</div>
+          <div class="meta" style="margin-bottom:12px;">公開日: ${new Date(latest.published_at).toLocaleDateString('ja-JP',{year:'numeric',month:'long',day:'numeric'})}</div>
+          <div class="release-body">${marked.parse(latest.body||'')}</div>
+          <div style="font-size:0.75em; font-weight:700; text-transform:uppercase; color:var(--text-sec); margin-top:16px;">ファイルを選択してダウンロード</div>
+          <div class="asset-list">${assetHtml}</div>
+        </div>`;
+    }
+
+  } catch(e) { 
+    console.error(e); 
+    const dlBtn = document.getElementById('dl-btn');
+    if(dlBtn) dlBtn.textContent = "エラーが発生しました";
+  }
+}
+
+// ── Gallery ──────────────────────────────────────────
+const GALLERY_ITEMS = [
+  { src: 'images/Dark_Home.png',   label: 'ホーム（ダーク）' },
+  { src: 'images/White_Home.png',  label: 'ホーム（ライト）' },
+  { src: 'images/Install.png',     label: 'Modインストール' },
+  { src: 'images/Library.png',     label: 'Modライブラリ' },
+  { src: 'images/News.png',        label: 'お知らせ' },
+  { src: 'images/Versionlist.png', label: 'バージョン管理' },
+  { src: 'images/About.png',       label: 'アプリについて' },
+  { src: 'images/Account.png',     label: 'アカウント連携' },
+  { src: 'images/Setting.png',     label: '設定' },
+];
+
+(function initGallery() {
+  const mainImg  = document.getElementById('gallery-img');
+  const caption  = document.getElementById('gallery-caption');
+  const thumbsEl = document.getElementById('gallery-thumbs');
+  if (!mainImg || !thumbsEl) return;
+
+  let current = 0;
+
+  function select(idx) {
+    current = idx;
+    mainImg.style.opacity = '0';
+    setTimeout(() => {
+      mainImg.src = GALLERY_ITEMS[idx].src;
+      mainImg.alt = GALLERY_ITEMS[idx].label;
+      caption.textContent = GALLERY_ITEMS[idx].label;
+      mainImg.style.opacity = '1';
+    }, 120);
+    thumbsEl.querySelectorAll('.gallery-thumb').forEach((t, i) => {
+      t.classList.toggle('active', i === idx);
+    });
+  }
+
+  GALLERY_ITEMS.forEach((item, i) => {
+    const img = document.createElement('img');
+    img.src = item.src;
+    img.alt = item.label;
+    img.className = 'gallery-thumb' + (i === 0 ? ' active' : '');
+    img.addEventListener('click', () => select(i));
+    thumbsEl.appendChild(img);
+  });
+
+  // ── Lightbox ──
+  const lightbox   = document.getElementById('lightbox');
+  const lbImg      = document.getElementById('lightbox-img');
+  const lbLabel    = document.getElementById('lightbox-label');
+  const lbClose    = document.getElementById('lightbox-close');
+  const lbPrev     = document.getElementById('lightbox-prev');
+  const lbNext     = document.getElementById('lightbox-next');
+
+  function openLightbox(idx) {
+    current = idx;
+    lbImg.src = GALLERY_ITEMS[idx].src;
+    lbImg.alt = GALLERY_ITEMS[idx].label;
+    lbLabel.textContent = GALLERY_ITEMS[idx].label;
+    lightbox.classList.add('show');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeLightbox() {
+    lightbox.classList.remove('show');
+    document.body.style.overflow = '';
+  }
+
+  function lbNavigate(dir) {
+    const next = (current + dir + GALLERY_ITEMS.length) % GALLERY_ITEMS.length;
+    lbImg.style.opacity = '0';
+    setTimeout(() => {
+      openLightbox(next);
+      select(next);
+      lbImg.style.opacity = '1';
+    }, 120);
+  }
+
+  mainImg.addEventListener('click', () => openLightbox(current));
+  lbClose.addEventListener('click', closeLightbox);
+  lbPrev.addEventListener('click', () => lbNavigate(-1));
+  lbNext.addEventListener('click', () => lbNavigate(1));
+  lightbox.addEventListener('click', e => { if (e.target === lightbox) closeLightbox(); });
+
+  document.addEventListener('keydown', e => {
+    if (!lightbox.classList.contains('show')) return;
+    if (e.key === 'Escape')       closeLightbox();
+    if (e.key === 'ArrowLeft')    lbNavigate(-1);
+    if (e.key === 'ArrowRight')   lbNavigate(1);
+  });
+})();
+
+fetchData();
+</script>
+</body>
+</html>

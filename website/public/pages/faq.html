@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-4B0T34E7SF"></script>
+  <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-4B0T34E7SF');</script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="root" content="../">
+  <title>FAQ — Among Us Mod Manager</title>
+  <link rel="icon" type="image/png" href="../assets/Icon.png">
+  <style>
+    .faq-item{border-bottom:1px solid var(--border);padding:18px 0;}
+    .faq-item:last-child{border-bottom:none;}
+    .faq-q{font-weight:600;font-size:.93em;color:var(--text);margin-bottom:7px;display:flex;gap:9px;align-items:flex-start;}
+    .faq-badge{font-family:var(--mono);font-size:.72em;background:var(--accent-g);color:var(--accent);padding:2px 7px;border-radius:4px;flex-shrink:0;margin-top:2px;}
+    .faq-a{font-size:.87em;color:var(--text-sec);line-height:1.75;padding-left:34px;}
+  </style>
+  <link rel="stylesheet" href="../common.css">
+</head>
+<body>
+<button id="hamburger">☰</button>
+<aside id="sidebar"></aside>
+<main>
+  <div class="container">
+    <h1 class="page-title">FAQ</h1>
+    <p class="page-desc">よくある質問をまとめています。解決しない場合は<a href="https://discord.gg/nFhkYmf9At" target="_blank">Discord</a>でお気軽にどうぞ。</p>
+    <div class="card" style="padding:6px 24px;">
+      <div class="faq-item">
+        <div class="faq-q"><span class="faq-badge">Q</span>不明な発行元の警告が表示されます</div>
+        <div class="faq-a">Windowsが証明書のないアプリに対して表示する標準的な警告です。ソースコードはGitHubで公開していますので、安全性が気になる方はそちらをご確認ください。</div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q"><span class="faq-badge">Q</span>Modがインストールできません</div>
+        <div class="faq-a">全てのModに対応しているわけではありません。有名なModの多く（BepInEx系）には対応していますが、対応可否が不明な場合はGitHubリンク等を確認の上、開発者にお尋ねください。</div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q"><span class="faq-badge">Q</span>アプリがアップデートできません</div>
+        <div class="faq-a">バージョン末尾に「s」がついている版はアプリ内更新非対応です。公式サイトから最新版を再ダウンロードしてください。</div>
+      </div>
+    </div>
+    <footer class="page-footer">&copy; 2025 Among Us Mod Manager / Tabasco1410</footer>
+  </div>
+</main>
+<button id="back-to-top">↑</button>
+<script src="../common.js"></script>
+</body>
+</html>
