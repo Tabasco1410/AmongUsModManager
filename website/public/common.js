@@ -1,11 +1,4 @@
 (function () {
-  // ── Theme ──────────────────────────────────────────
-  function applyThemeLabel() {
-    const btn = document.getElementById('theme-toggle');
-    if (!btn) return;
-    btn.textContent = document.documentElement.classList.contains('light') ? '🌙  ダークモード' : '☀️  ライトモード';
-  }
-
   // ── Sidebar HTML injection ─────────────────────────
   // root: ルートからの相対パス（例: ルートなら '', pages/ なら '../'）
   function injectSidebar(root) {
@@ -39,7 +32,6 @@
           <span class="version-dot"></span>
           最新 <span id="latest-version">—</span>
         </div>
-        <button id="theme-toggle" class="theme-btn">☀️  ライトモード</button>
       </div>
     `;
 
@@ -63,17 +55,6 @@
     if (matchingLinks.length) {
       matchingLinks[0].link.classList.add('active');
       matchingLinks[0].link.setAttribute('aria-current', 'page');
-    }
-
-    // Theme toggle
-    applyThemeLabel();
-    const themeBtn = document.getElementById('theme-toggle');
-    if (themeBtn) {
-      themeBtn.addEventListener('click', () => {
-        document.documentElement.classList.toggle('light');
-        localStorage.setItem('theme', document.documentElement.classList.contains('light') ? 'light' : 'dark');
-        applyThemeLabel();
-      });
     }
 
     // Fetch version
