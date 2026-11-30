@@ -1,29 +1,4 @@
 :root {
-  color-scheme: dark;
-  --bg: #090d15;
-  --surface: #111925;
-  --surface-raised: #172231;
-  --surface-hover: #202d3f;
-  --border: #263345;
-  --border-strong: #3a4b60;
-  --text: #f5f2ed;
-  --text-sec: #a8b2c0;
-  --text-dim: #78879b;
-  --accent: #ff5968;
-  --accent-rgb: 255, 89, 104;
-  --accent-soft: rgba(255, 89, 104, 0.12);
-  --accent-blue: #8bd7ff;
-  --success: #77dfb0;
-  --sidebar-width: 296px;
-  --radius-sm: 10px;
-  --radius: 16px;
-  --radius-lg: 26px;
-  --mono: "Cascadia Code", "SFMono-Regular", Consolas, monospace;
-  --sans: "Yu Gothic UI", "Meiryo", "Noto Sans JP", sans-serif;
-  --ease: 180ms ease;
-}
-
-:root.light {
   color-scheme: light;
   --bg: #f4f3ef;
   --surface: #fffefa;
@@ -39,6 +14,13 @@
   --accent-soft: rgba(214, 56, 72, 0.09);
   --accent-blue: #167aa8;
   --success: #25845f;
+  --sidebar-width: 296px;
+  --radius-sm: 10px;
+  --radius: 16px;
+  --radius-lg: 26px;
+  --mono: "Cascadia Code", "SFMono-Regular", Consolas, monospace;
+  --sans: "Yu Gothic UI", "Meiryo", "Noto Sans JP", sans-serif;
+  --ease: 180ms ease;
 }
 
 *, *::before, *::after {
@@ -226,28 +208,6 @@ nav::-webkit-scrollbar {
   border-radius: 50%;
   background: var(--success);
   box-shadow: 0 0 12px color-mix(in srgb, var(--success) 55%, transparent);
-}
-
-.theme-btn {
-  display: inline-flex;
-  width: auto;
-  align-items: center;
-  justify-content: center;
-  padding: 9px 12px;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  background: var(--surface-raised);
-  color: var(--text-sec);
-  cursor: pointer;
-  font-family: var(--sans);
-  font-size: 0.76rem;
-  white-space: nowrap;
-  transition: border-color var(--ease), color var(--ease), background var(--ease);
-}
-
-.theme-btn:hover {
-  border-color: var(--border-strong);
-  color: var(--text);
 }
 
 main {
@@ -1197,13 +1157,6 @@ h2.section-title {
     gap: 10px;
     padding: 16px;
     border-top: 1px solid var(--border);
-  }
-
-  .theme-btn {
-    width: 100%;
-    justify-content: flex-start;
-    padding: 10px 12px;
-    border-radius: 10px;
   }
 
   #hamburger {
