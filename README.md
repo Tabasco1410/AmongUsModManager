@@ -2,8 +2,9 @@
 Among UsのModを選ぶだけで自動で導入を行ってくれるアプリです。<br>
 （.zipファイルをご用意いただくことでリストにないmodでもインストールができます）
 
+**※本アプリはAmong Usの開発元であるInnersloth,各種Modとは一切関係のない、個人開発のアプリです。**
+
 ホームページは[**こちら**](https://amongusmodmanager.web.app/)<br>
-証明書は[こちら](https://github.com/Tabasco1410/AmongUsModManager/releases/download/1.4.3/AmongUsModManager_1.4.3.0_x86_x64_arm64.cer)
 
 ## [Discord](https://discord.gg/nFhkYmf9At)<br>
 <table>
@@ -28,7 +29,7 @@ Among Us_ModManeger
 https://www.gnu.org/licenses/gpl-3.0.txt
 <br>
 Copyright (c) 2025 Tabasco1410</br>
-※本アプリはAmong Usの開発元であるInnersloth,各種Mod関係者様とは一切関係なく、非公式のアプリです。
+
 
 ## Among UsのModを導入する皆さんへ
 **公開部屋でのmod部屋への誘導は禁止です。**<br>

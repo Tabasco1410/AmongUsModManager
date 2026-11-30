@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-4B0T34E7SF"></script>
+  <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-4B0T34E7SF');</script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="root" content="../">
+  <title>お知らせ — Among Us Mod Manager</title>
+  <link rel="icon" type="image/png" href="../assets/Icon.png">
+  <link rel="stylesheet" href="../common.css">
+</head>
+<body>
+<div id="news-modal">
+  <div id="news-modal-inner">
+    <div id="news-modal-header"><h3 id="news-modal-title"></h3><button id="news-modal-close" onclick="closeNewsModal()">✕</button></div>
+    <div id="news-modal-date"></div>
+    <div id="news-modal-body"><div id="news-modal-loading">読み込み中...</div></div>
+  </div>
+</div>
+<button id="hamburger">☰</button>
+<aside id="sidebar"></aside>
+<main>
+  <div class="container">
+    <h1 class="page-title">お知らせ</h1>
+    <p class="page-desc">アップデート情報や告知をまとめています。</p>
+    <div id="news-list">読み込み中...</div>
+    <footer class="page-footer">&copy; 2025 Among Us Mod Manager / Tabasco1410</footer>
+  </div>
+</main>
+<button id="back-to-top">↑</button>
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<script src="../common.js"></script>
+<script>
+function openNewsModal(item) {
+  document.getElementById('news-modal-title').textContent = item.title;
+  document.getElementById('news-modal-date').textContent = new Date(item.date).toLocaleDateString('ja-JP',{year:'numeric',month:'long',day:'numeric'});
+  const body = document.getElementById('news-modal-body');
+  body.innerHTML = '<div id="news-modal-loading">読み込み中...</div>';
+  document.getElementById('news-modal').classList.add('show');
+  document.body.style.overflow = 'hidden';
+  fetch(`../News/${item.contentFile}`)
+    .then(r => { if(!r.ok) throw new Error(); return r.text(); })
+    .then(md => { body.innerHTML = marked.parse(md); })
+    .catch(() => { body.innerHTML = '<p style="color:var(--text-sec)">読み込みに失敗しました。</p>'; });
+}
+function closeNewsModal() {
+  document.getElementById('news-modal').classList.remove('show');
+  document.body.style.overflow = '';
+}
+document.getElementById('news-modal').addEventListener('click', function(e){ if(e.target===this) closeNewsModal(); });
+document.addEventListener('keydown', e => { if(e.key==='Escape') closeNewsModal(); });
+
+fetch('../News.json')
+  .then(r => r.json())
+  .then(data => {
+    data.sort((a,b) => new Date(b.date)-new Date(a.date));
+    const list = document.getElementById('news-list');
+    list.innerHTML = '';
+    data.forEach(n => {
+      const dateStr = new Date(n.date).toLocaleDateString('ja-JP',{year:'numeric',month:'long',day:'numeric'});
+      const card = document.createElement('div');
+      card.className = 'card card-hover';
+      card.innerHTML = `<div class="meta">${dateStr}</div><div style="font-weight:600;margin-bottom:3px;">${n.title}</div><div style="font-size:0.82em;color:var(--text-dim);margin-top:5px;">クリックして読む →</div>`;
+      card.addEventListener('click', () => openNewsModal(n));
+      list.appendChild(card);
+    });
+  })
+  .catch(() => { document.getElementById('news-list').textContent = '読み込みに失敗しました。'; });
+</script>
+</body>
+</html>

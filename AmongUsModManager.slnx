@@ -4,10 +4,86 @@
     <Platform Name="x64" />
     <Platform Name="x86" />
   </Configurations>
-  <Project Path="AmongUsModManager.csproj">
-    <Platform Solution="*|ARM64" Project="ARM64" />
-    <Platform Solution="*|x64" Project="x64" />
-    <Platform Solution="*|x86" Project="x86" />
-    <Deploy />
-  </Project>
+  <Folder Name="/src/">
+    <Project Path="src/AmongUsModManager/AmongUsModManager.csproj">
+      <Platform Solution="*|ARM64" Project="ARM64" />
+      <Platform Solution="*|x64" Project="x64" />
+      <Platform Solution="*|x86" Project="x86" />
+      <Deploy />
+    </Project>
+  </Folder>
+  <Folder Name="/scripts/">
+    <File Path="scripts/publish-all.ps1" />
+    <File Path="scripts/validate-website.mjs" />
+  </Folder>
+  <Folder Name="/docs/">
+    <File Path="docs/architecture.md" />
+    <File Path="docs/DebugMemo.md" />
+    <File Path="docs/website-content.md" />
+  </Folder>
+  <Folder Name="/website/public/">
+    <File Path="website/public/News.json" />
+    <File Path="website/public/common.css" />
+    <File Path="website/public/common.js" />
+    <File Path="website/public/index.html" />
+  </Folder>
+  <Folder Name="/website/public/News/">
+    <File Path="website/public/News/0001.md" />
+    <File Path="website/public/News/0002.md" />
+    <File Path="website/public/News/0003.md" />
+    <File Path="website/public/News/0004.md" />
+    <File Path="website/public/News/0005.md" />
+    <File Path="website/public/News/0006.md" />
+    <File Path="website/public/News/0007.md" />
+    <File Path="website/public/News/0008.md" />
+    <File Path="website/public/News/0009.md" />
+    <File Path="website/public/News/0010.md" />
+    <File Path="website/public/News/0011.md" />
+    <File Path="website/public/News/0012.md" />
+  </Folder>
+  <Folder Name="/website/public/assets/">
+    <File Path="website/public/assets/Icon.png" />
+  </Folder>
+  <Folder Name="/website/public/blog/">
+    <File Path="website/public/blog/0001.html" />
+    <File Path="website/public/blog/index.html" />
+    <File Path="website/public/blog/index.json" />
+  </Folder>
+  <Folder Name="/website/public/blog/images/">
+    <File Path="website/public/blog/images/AuthOrize.png" />
+    <File Path="website/public/blog/images/Complete.png" />
+    <File Path="website/public/blog/images/GitHubCode.png" />
+    <File Path="website/public/blog/images/GithubLogin.png" />
+    <File Path="website/public/blog/images/SettingsPage.png" />
+  </Folder>
+  <Folder Name="/website/public/images/">
+    <File Path="website/public/images/About.png" />
+    <File Path="website/public/images/Account.png" />
+    <File Path="website/public/images/Dark_Home.png" />
+    <File Path="website/public/images/Install.png" />
+    <File Path="website/public/images/Library.png" />
+    <File Path="website/public/images/News.png" />
+    <File Path="website/public/images/Setting.png" />
+    <File Path="website/public/images/Versionlist.png" />
+    <File Path="website/public/images/White_Home.png" />
+  </Folder>
+  <Folder Name="/website/public/pages/">
+    <File Path="website/public/pages/about.html" />
+    <File Path="website/public/pages/faq.html" />
+    <File Path="website/public/pages/news.html" />
+    <File Path="website/public/pages/releases.html" />
+  </Folder>
+  <Folder Name="/.github/workflows/">
+    <File Path=".github/workflows/firebase-hosting-merge.yml" />
+    <File Path=".github/workflows/firebase-hosting-pull-request.yml" />
+  </Folder>
+  <Folder Name="/Repository/">
+    <File Path=".editorconfig" />
+    <File Path=".firebaserc" />
+    <File Path=".gitattributes" />
+    <File Path=".gitignore" />
+    <File Path="firebase.json" />
+    <File Path="LICENSE" />
+    <File Path="README.md" />
+  </Folder>
 </Solution>
