@@ -30,6 +30,20 @@ namespace AmongUsModManager.Pages
 
             TitleText.Text = item.Title;
             DateText.Text = FormatDate(item.Date);
+            StatusBadge.Visibility = Visibility.Collapsed;
+            (string Label, Windows.UI.Color Color) status = item.Status switch
+            {
+                "in_progress" => (LocalizationService.Get("News_StatusInProgress"), Windows.UI.Color.FromArgb(255, 194, 110, 0)),
+                "resolved" => (LocalizationService.Get("News_StatusResolved"), Windows.UI.Color.FromArgb(255, 35, 130, 75)),
+                "investigating" => (LocalizationService.Get("News_StatusInvestigating"), Windows.UI.Color.FromArgb(255, 194, 110, 0)),
+                _ => ("", Windows.UI.Color.FromArgb(0, 0, 0, 0))
+            };
+            if (!string.IsNullOrEmpty(status.Label))
+            {
+                StatusText.Text = status.Label;
+                StatusBadge.Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(status.Color);
+                StatusBadge.Visibility = Visibility.Visible;
+            }
 
             if (!string.IsNullOrEmpty(item.ContentFile))
             {

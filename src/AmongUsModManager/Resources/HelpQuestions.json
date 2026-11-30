@@ -1,0 +1,109 @@
+[
+  {
+    "id": "basics",
+    "title": "アプリの基本",
+    "questions": [
+      { "id": "basics-purpose", "question": "AmongUsModManagerでは何ができますか？", "answer": "" },
+      { "id": "basics-platforms", "question": "どの配布元のAmong Usに対応していますか？", "answer": "" },
+      { "id": "basics-mods", "question": "Modを使わずに通常版のAmong Usを起動できますか？", "answer": "" },
+      { "id": "basics-version", "question": "アプリとゲームのバージョンはどこで確認できますか？", "answer": "" },
+      { "id": "basics-restart", "question": "設定を変更したあと、アプリやゲームの再起動は必要ですか？", "answer": "" }
+    ]
+  },
+  {
+    "id": "setup",
+    "title": "初期設定・ゲームフォルダ",
+    "questions": [
+      { "id": "setup-folder", "question": "Steam版やEpic版のゲームフォルダはどこにありますか？", "answer": "" },
+      { "id": "setup-multiple", "question": "ゲームフォルダを複数登録するのはなぜですか？", "answer": "" },
+      { "id": "setup-detection", "question": "ゲームフォルダが自動検出されないときはどうすればいいですか？", "answer": "" },
+      { "id": "setup-change", "question": "登録したゲームフォルダを変更・削除するには？", "answer": "" },
+      { "id": "setup-platform", "question": "「メインプラットフォーム」は何に使われますか？", "answer": "" },
+      { "id": "setup-permission", "question": "Program FilesにModを入れるとき管理者権限は必要ですか？", "answer": "" }
+    ]
+  },
+  {
+    "id": "launch",
+    "title": "起動・Steam・Epic",
+    "questions": [
+      { "id": "launch-login", "question": "SteamやEpic Gamesへのログインは必要ですか？", "answer": "" },
+      { "id": "launch-route", "question": "アプリからゲームを起動すると、どのランチャーを経由しますか？", "answer": "" },
+      { "id": "launch-epic", "question": "Epic Games Launcher経由と直接起動の違いは何ですか？", "answer": "" },
+      { "id": "launch-epic-setting", "question": "Epic Gamesのランチャー起動設定はどこで変更できますか？", "answer": "" },
+      { "id": "launch-status", "question": "EpicやSteamのアカウント状態が未連携でもプレイできますか？", "answer": "" },
+      { "id": "launch-fail", "question": "ゲームが起動しないときは何を確認すればいいですか？", "answer": "" }
+    ]
+  },
+  {
+    "id": "mods",
+    "title": "Modのインストール・管理",
+    "questions": [
+      { "id": "mods-catalog", "question": "一覧からModをインストールするには？", "answer": "" },
+      { "id": "mods-zip", "question": "ZIPファイルからModをインストールするには？", "answer": "" },
+      { "id": "mods-code", "question": "共有コードからModをインストールするには？", "answer": "" },
+      { "id": "mods-version", "question": "Among Us本体とModのバージョンは合わせる必要がありますか？", "answer": "" },
+      { "id": "mods-update", "question": "インストール済みModを更新するには？", "answer": "" },
+      { "id": "mods-rollback", "question": "Modを以前のバージョンに戻せますか？", "answer": "" },
+      { "id": "mods-vanilla", "question": "Mod入りと通常版を切り替えて起動するには？", "answer": "" }
+    ]
+  },
+  {
+    "id": "github",
+    "title": "GitHub連携",
+    "questions": [
+      { "id": "github-purpose", "question": "GitHubを連携すると何ができるようになりますか？", "answer": "" },
+      { "id": "github-permission", "question": "GitHub連携でどのような権限を許可しますか？", "answer": "" },
+      { "id": "github-match", "question": "Modのリポジトリ候補が表示されたとき、何を確認すればいいですか？", "answer": "" },
+      { "id": "github-not-found", "question": "配布元のGitHubリポジトリが見つからないときは？", "answer": "" },
+      { "id": "github-disconnect", "question": "GitHub連携を解除するには？", "answer": "" },
+      { "id": "github-limit", "question": "GitHub APIの利用制限に達したときはどうすればいいですか？", "answer": "" }
+    ]
+  },
+  {
+    "id": "updates",
+    "title": "アプリの更新・プレリリース",
+    "questions": [
+      { "id": "updates-app", "question": "アプリ本体の更新を確認・適用するには？", "answer": "" },
+      { "id": "updates-mod", "question": "アプリの更新とModの更新はどう違いますか？", "answer": "" },
+      { "id": "updates-prerelease", "question": "プレリリースとは何ですか？通常版とどう違いますか？", "answer": "" },
+      { "id": "updates-setting", "question": "プレリリースを更新候補に含める設定は何を変更しますか？", "answer": "" },
+      { "id": "updates-download", "question": "更新候補を有効にすると、ダウンロードは自動で始まりますか？", "answer": "" },
+      { "id": "updates-missing", "question": "利用できる更新が表示されないときは？", "answer": "" }
+    ]
+  },
+  {
+    "id": "troubleshooting",
+    "title": "エラー・トラブル対応",
+    "questions": [
+      { "id": "trouble-app", "question": "アプリが起動しない、または突然終了するときは？", "answer": "" },
+      { "id": "trouble-install", "question": "Modのインストールに失敗したときは？", "answer": "" },
+      { "id": "trouble-unknown", "question": "Modのバージョンが「Unknown」と表示されるのはなぜですか？", "answer": "" },
+      { "id": "trouble-conflict", "question": "Mod同士の競合を確認するには？", "answer": "" },
+      { "id": "trouble-log", "question": "エラーログはどこで確認できますか？", "answer": "" },
+      { "id": "trouble-repro", "question": "問い合わせ時に再現手順やスクリーンショットは必要ですか？", "answer": "" },
+      { "id": "trouble-logsafety", "question": "ログを共有する前に確認したほうがよい情報はありますか？", "answer": "" }
+    ]
+  },
+  {
+    "id": "settings",
+    "title": "設定・データ・プライバシー",
+    "questions": [
+      { "id": "settings-save", "question": "設定はどのように保存されますか？", "answer": "" },
+      { "id": "settings-backup", "question": "設定や登録情報をバックアップ・復元するには？", "answer": "" },
+      { "id": "settings-tray", "question": "Windows起動時の自動起動やトレイ常駐はどう動作しますか？", "answer": "" },
+      { "id": "settings-notifications", "question": "更新通知やお知らせの通知を止めるには？", "answer": "" },
+      { "id": "settings-data", "question": "アプリが外部サービスへ送信する情報は何ですか？", "answer": "" },
+      { "id": "settings-remove", "question": "アプリを削除すると設定やゲームフォルダのデータも消えますか？", "answer": "" }
+    ]
+  },
+  {
+    "id": "contact",
+    "title": "お問い合わせ",
+    "questions": [
+      { "id": "contact-where", "question": "FAQで解決しない場合、どこに問い合わせればいいですか？", "answer": "" },
+      { "id": "contact-category", "question": "不具合報告・機能要望・使い方の質問はどう区別すればいいですか？", "answer": "" },
+      { "id": "contact-info", "question": "問い合わせにはどの情報を書けば解決が早くなりますか？", "answer": "" },
+      { "id": "contact-privacy", "question": "問い合わせ内容や添付ログは公開されますか？", "answer": "" }
+    ]
+  }
+]

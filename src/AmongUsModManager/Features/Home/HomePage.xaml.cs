@@ -10,29 +10,11 @@ using Microsoft.UI;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
-using Windows.Storage.Pickers;
 using AmongUsModManager.Models;
 using AmongUsModManager.Models.Services;
 
 namespace AmongUsModManager.Pages
 {
-    public class NewsDisplayItem
-    {
-        public string Id { get; set; } = "";
-        public string Title { get; set; } = "";
-        public string Content { get; set; } = "";
-        public string Date { get; set; } = "";
-        public string Url { get; set; } = "";
-        public bool IsRead { get; set; }
-        public NewsItem? OriginalItem { get; set; }
-
-        public SolidColorBrush UnreadDotColor
-            => IsRead ? new SolidColorBrush(Colors.Transparent) : new SolidColorBrush(Colors.DodgerBlue);
-        public double TitleOpacity => IsRead ? 0.75 : 1.0;
-        public double ContentOpacity => IsRead ? 0.65 : 0.9;
-        public Visibility UnreadButtonVisibility => IsRead ? Visibility.Collapsed : Visibility.Visible;
-    }
-
     public sealed partial class HomePage : Page
     {
 
@@ -41,8 +23,8 @@ namespace AmongUsModManager.Pages
         private Queue<string> _unregisteredFolders = new();
         private ReleaseItem? _detailTarget;
 
-        private const string NewsUrl = "https://amongusmodmanager.web.app/News.json";
-        private List<NewsDisplayItem> _newsItems = new();
+        // Increment this when introducing settings that should be announced after an update.
+        private const int CurrentSettingsAnnouncementVersion = 1;
 
         private bool _initialized = false;
 
@@ -75,7 +57,14 @@ namespace AmongUsModManager.Pages
             ModSelector.PlaceholderText   = LocalizationService.Get("Home_ModSelectorPlaceholder");
             OpenFolderBtn.Content         = LocalizationService.Get("Home_OpenFolder");
             LaunchBtn.Content             = LocalizationService.Get("Home_LaunchBtn");
+            LaunchStatusTitle.Text        = LocalizationService.Get("Home_StatusTitle");
+            LaunchStatusTargetLabel.Text  = LocalizationService.Get("Home_StatusTarget");
+            LaunchStatusMethodLabel.Text  = LocalizationService.Get("Home_StatusMethod");
+            LaunchStatusEpicLabel.Text    = LocalizationService.Get("Home_StatusEpicAccount");
+            LaunchStatusSteamLabel.Text   = LocalizationService.Get("Home_StatusSteamAccount");
+            LaunchStatusAccountButton.Content = LocalizationService.Get("Home_StatusAccountSettings");
             ReleaseSectionTitle.Text      = LocalizationService.Get("Home_ReleaseSectionTitle");
+            ReleaseSectionSubtitle.Text   = LocalizationService.Get("Home_ReleaseSectionSubtitle");
             ReleaseInfoRefreshBtn.Content = LocalizationService.Get("Home_ForceRefresh");
             ToolTipService.SetToolTip(ReleaseInfoRefreshBtn, LocalizationService.Get("Home_ForceRefreshTooltip"));
             ReleaseEmptyText.Text         = LocalizationService.Get("Home_ReleaseEmpty");
@@ -87,32 +76,19 @@ namespace AmongUsModManager.Pages
             AllReleasePeriodFilter.PlaceholderText = LocalizationService.Get("Home_FilterByPeriod");
             PageSizeLabel.Text            = LocalizationService.Get("Home_PageSizeLabel");
             AllReleaseEmptyText.Text      = LocalizationService.Get("Home_AllReleaseLoading");
-            UrgentNewsBanner.Title        = LocalizationService.Get("Home_UrgentNewsTitle");
-            UrgentNewsBtn.Content         = LocalizationService.Get("Home_NewsUnreadBtn");
-            NewsUnreadBtn.Content         = LocalizationService.Get("Home_NewsUnreadBtn");
-            HomeNewsSectionTitle.Text     = LocalizationService.Get("Home_NewsSectionTitle");
-            HomeNewsSubtitle.Text         = LocalizationService.Get("Home_NewsSubtitle");
-            MarkAllReadBtn.Content        = LocalizationService.Get("Home_MarkAllRead");
-            NewsEmptyText.Text            = LocalizationService.Get("Home_NewsEmpty");
-            QuickInstallTitle.Text        = LocalizationService.Get("Home_QuickInstallTitle");
-            QuickInstallSubtitle.Text     = LocalizationService.Get("Home_QuickInstallSubtitle");
-            FromFileText.Text             = LocalizationService.Get("Home_FromFile");
-            FromCodeText.Text             = LocalizationService.Get("Home_FromCode");
-            LastMethodText.Text           = LocalizationService.Get("Home_LastMethod");
             UpdateProgressDialog.CloseButtonText = LocalizationService.Get("Common_Close");
-            ShareCodeDialog.Title             = LocalizationService.Get("Home_ShareCodeDialogTitle");
-            ShareCodeDialog.PrimaryButtonText = LocalizationService.Get("Library_Install");
-            ShareCodeDialog.CloseButtonText   = LocalizationService.Get("Common_Cancel");
-            ShareCodeDesc.Text                = LocalizationService.Get("Home_ShareCodeDesc");
-            ShareCodeBox.Header               = LocalizationService.Get("Home_ShareCodeHeader");
-            ShareCodeBox.PlaceholderText      = LocalizationService.Get("Home_ShareCodePlaceholder");
             AppUpdateDialog.Title                  = LocalizationService.Get("Home_AppUpdateTitle");
             AppUpdateDialog.PrimaryButtonText      = LocalizationService.Get("Home_AppUpdateDownload");
             AppUpdateDialog.SecondaryButtonText    = LocalizationService.Get("Home_AppUpdateSkip");
             AppUpdateDialog.CloseButtonText        = LocalizationService.Get("Home_AppUpdateLater");
             AppUpdateChangelogBar.Title   = LocalizationService.Get("Home_AppUpdateChangelog");
             AppUpdateChangelogBar.Message = LocalizationService.Get("Home_AppUpdateChangelogMsg");
+            NewSettingsDialog.Title = LocalizationService.Get("Home_NewSettingsTitle");
+            NewSettingsDialog.PrimaryButtonText = LocalizationService.Get("Home_OpenSettings");
+            NewSettingsDialog.CloseButtonText = LocalizationService.Get("Common_Close");
+            NewSettingsBody.Text = LocalizationService.Get("Home_NewSettingsMessage");
             RefreshFilterComboBoxes();
+            RefreshLaunchOverview();
         }
 
         private void RefreshFilterComboBoxes()
@@ -149,7 +125,7 @@ namespace AmongUsModManager.Pages
         {
             base.OnNavigatedTo(e);
             _cacheStatusTimer.Start();
-
+            RefreshLaunchOverview();
 
             if (!_initialized)
             {
@@ -175,14 +151,33 @@ namespace AmongUsModManager.Pages
                 FolderSwapService.RecoverIfNeeded(cfg.ModDataPath);
 
             LoadModSelector();
-            LoadLastMethod();
+            if (await ShowNewSettingsAnnouncementAsync())
+                return;
             await CheckAppUpdatePopupAsync();
             await LoadReleaseInfoAsync();
-            await LoadNewsAsync();
 
             LogService.Debug("HomePage", "すべてのModリリース一覧を自動的にロード中");
             await LoadAllReleasesAsync();
             LogService.Debug("HomePage", "初期化処理が完了しました");
+        }
+
+        private async Task<bool> ShowNewSettingsAnnouncementAsync()
+        {
+            var config = ConfigService.Load() ?? new AppConfig();
+            if (config.LastSeenSettingsAnnouncementVersion >= CurrentSettingsAnnouncementVersion)
+                return false;
+
+            NewSettingsDialog.XamlRoot = XamlRoot;
+            var result = await NewSettingsDialog.ShowAsync();
+            config.LastSeenSettingsAnnouncementVersion = CurrentSettingsAnnouncementVersion;
+            ConfigService.Save(config);
+
+            if (result != ContentDialogResult.Primary)
+                return false;
+
+            if (App.MainWindowInstance is MainWindow mainWindow)
+                mainWindow.NavigateToPage("Settings");
+            return true;
         }
 
 
@@ -225,6 +220,42 @@ namespace AmongUsModManager.Pages
                 }
             }
             ShowNextBanner();
+            RefreshLaunchOverview();
+        }
+
+        private void ModSelector_SelectionChanged(object sender, SelectionChangedEventArgs e)
+            => RefreshLaunchOverview();
+
+        private void RefreshLaunchOverview()
+        {
+            var config = ConfigService.Load();
+            var selected = (ModSelector.SelectedItem as ComboBoxItem)?.Tag as VanillaPathInfo;
+            string platform = !string.IsNullOrEmpty(selected?.Platform)
+                ? selected.Platform
+                : config.Platform;
+
+            LaunchStatusTarget.Text = selected?.Name ?? LocalizationService.Get("Home_NoGameFolder");
+            LaunchStatusPath.Text = selected?.Path ?? "";
+            LaunchStatusMethod.Text = platform switch
+            {
+                "Epic" when config.EpicLaunchViaLauncher => LocalizationService.Get("Home_StatusEpicLauncher"),
+                "Epic" => LocalizationService.Get("Home_StatusEpicDirect"),
+                "Steam" => LocalizationService.Get("Home_StatusSteamDirect"),
+                _ => LocalizationService.Get("Home_StatusDirect")
+            };
+
+            bool epicLoggedIn = EpicLoginService.IsLoggedIn(config);
+            LaunchStatusEpic.Text = !epicLoggedIn && platform == "Epic" && config.EpicLaunchViaLauncher
+                ? LocalizationService.Get("Home_StatusLoginNotRequired")
+                : epicLoggedIn
+                    ? string.Format(LocalizationService.Get("Account_EpicLoggedIn"), config.EpicDisplayName)
+                    : LocalizationService.Get("Account_EpicNotLoggedIn");
+
+            string steamAccountStatus = !string.IsNullOrEmpty(config.SteamUserId)
+                ? string.Format(LocalizationService.Get("Account_ConnectedSteam"),
+                    string.IsNullOrEmpty(config.SteamUserName) ? config.SteamUserId : config.SteamUserName)
+                : LocalizationService.Get("Account_NotConnectedSteam");
+            LaunchStatusSteam.Text = $"{steamAccountStatus} · {LocalizationService.Get("Home_StatusSteamNote")}";
         }
 
         private void ShowNextBanner()
@@ -378,6 +409,22 @@ namespace AmongUsModManager.Pages
             string folderPlatform = !string.IsNullOrEmpty(selectedInfo?.Platform)
                 ? selectedInfo.Platform
                 : config.Platform;
+            RefreshLaunchOverview();
+
+            var runningGames = Process.GetProcessesByName("Among Us");
+            bool gameAlreadyRunning = runningGames.Length > 0;
+            foreach (var runningGame in runningGames) runningGame.Dispose();
+            if (folderPlatform == "Epic" && config.EpicLaunchViaLauncher && gameAlreadyRunning)
+            {
+                await new ContentDialog
+                {
+                    Title = "Among Usは起動中です",
+                    Content = "起動中のゲームを閉じてから、もう一度お試しください。",
+                    CloseButtonText = "OK",
+                    XamlRoot = this.XamlRoot
+                }.ShowAsync();
+                return;
+            }
 
             if (folderPlatform == "Steam")
             {
@@ -435,7 +482,7 @@ namespace AmongUsModManager.Pages
             {
                 if (folderPlatform == "Epic")
                 {
-                    if (!EpicLoginService.IsLoggedIn())
+                    if (!config.EpicLaunchViaLauncher && !EpicLoginService.IsLoggedIn(config))
                     {
                         LogService.Info("HomePage", "Epic未ログイン。ログインダイアログを表示します");
                         var loginPrompt = new ContentDialog
@@ -578,23 +625,47 @@ namespace AmongUsModManager.Pages
                     }
 
                     ModInstallPage.GrantUsersFullControl(path);
-                    var epicResult = await EpicLoginService.LaunchDirectAsync(exe, path);
-                    if (!epicResult.Success)
+                    if (config.EpicLaunchViaLauncher)
                     {
-                        LogService.Warn("HomePage", $"Epic 直接起動失敗: {epicResult.Error}");
-                        TryRestoreSwap();   // 起動失敗時もスワップを復元
-                        ResetLaunchButton();
-                        await new ContentDialog
+                        LaunchBtn.Content = "Epic Games Launcherから起動中...";
+                        EpicLoginService.LaunchGameViaLauncher();
+                        _gameProcess = await WaitForGameProcessAsync(TimeSpan.FromSeconds(60));
+                        if (_gameProcess == null)
                         {
-                            Title = "起動エラー",
-                            Content = epicResult.Error,
-                            CloseButtonText = "OK",
-                            XamlRoot = this.XamlRoot
-                        }.ShowAsync();
-                        return;
+                            LogService.Warn("HomePage", "Epic Games Launcher経由でゲームプロセスを確認できませんでした");
+                            TryRestoreSwap();
+                            ResetLaunchButton();
+                            await new ContentDialog
+                            {
+                                Title = "ゲームを確認できません",
+                                Content = "Epic Games LauncherからAmong Usを起動できませんでした。Epic Games Launcherにログインし、Among Usがインストール済みであることを確認してください。",
+                                CloseButtonText = "OK",
+                                XamlRoot = this.XamlRoot
+                            }.ShowAsync();
+                            return;
+                        }
+                        LogService.Info("HomePage", $"Epic Games Launcher経由で起動成功 PID={_gameProcess.Id}");
                     }
-                    _gameProcess = epicResult.Process;
-                    LogService.Info("HomePage", $"Epic 直接起動成功 PID={_gameProcess?.Id}");
+                    else
+                    {
+                        var epicResult = await EpicLoginService.LaunchDirectAsync(exe, path);
+                        if (!epicResult.Success)
+                        {
+                            LogService.Warn("HomePage", $"Epic 直接起動失敗: {epicResult.Error}");
+                            TryRestoreSwap();
+                            ResetLaunchButton();
+                            await new ContentDialog
+                            {
+                                Title = "起動エラー",
+                                Content = epicResult.Error,
+                                CloseButtonText = "OK",
+                                XamlRoot = this.XamlRoot
+                            }.ShowAsync();
+                            return;
+                        }
+                        _gameProcess = epicResult.Process;
+                        LogService.Info("HomePage", $"Epic 直接起動成功 PID={_gameProcess?.Id}");
+                    }
                 }
                 else
                 {
@@ -645,6 +716,13 @@ namespace AmongUsModManager.Pages
                 LogService.Error("HomePage", "ゲーム起動エラー", ex);
                 TryRestoreSwap();
                 ResetLaunchButton();
+                await new ContentDialog
+                {
+                    Title = "起動エラー",
+                    Content = ex.Message,
+                    CloseButtonText = "OK",
+                    XamlRoot = this.XamlRoot
+                }.ShowAsync();
             }
         }
 
@@ -677,6 +755,31 @@ namespace AmongUsModManager.Pages
                 }
                 DispatcherQueue.TryEnqueue(ResetLaunchButton);
             }
+        }
+
+        private static async Task<Process?> WaitForGameProcessAsync(TimeSpan timeout)
+        {
+            var deadline = DateTime.UtcNow + timeout;
+            while (DateTime.UtcNow < deadline)
+            {
+                var processes = Process.GetProcessesByName("Among Us");
+                if (processes.Length > 0)
+                {
+                    for (int i = 1; i < processes.Length; i++)
+                        processes[i].Dispose();
+                    return processes[0];
+                }
+
+                await Task.Delay(1000);
+            }
+
+            return null;
+        }
+
+        private void OpenAccountSettings_Click(object sender, RoutedEventArgs e)
+        {
+            if (App.MainWindowInstance is MainWindow window)
+                window.NavigateToPendingPage("Account");
         }
 
         private static ComboBoxItem MakeModSelectorItem(VanillaPathInfo info, string fallbackPlatform)
@@ -1245,152 +1348,11 @@ namespace AmongUsModManager.Pages
         }
 
 
-        private async Task LoadNewsAsync()
-        {
-            NewsLoadingRing.IsActive = true;
-            LogService.Info("HomePage", "お知らせ取得開始");
-            try
-            {
-                var readIds = NewsReadService.LoadReadIds();
-                var rawList = await _http.GetFromJsonAsync<List<NewsItem>>(NewsUrl);
-                if (rawList == null) { SetNewsEmpty("お知らせはありません"); return; }
-
-                _newsItems = rawList
-                    .OrderByDescending(n => n.Priority)
-                    .ThenByDescending(n => n.IsUrgent)
-                    .Select(n =>
-                    {
-                        string id = string.IsNullOrEmpty(n.Id) ? $"{n.Title}_{n.Date}" : n.Id;
-                        return new NewsDisplayItem
-                        {
-                            Id          = id,
-                            Title       = n.Title,
-                            Content     = n.Content,
-                            Date        = n.Date,
-                            Url         = n.Url,
-                            IsRead      = readIds.Contains(id),
-                            OriginalItem = n
-                        };
-                    }).ToList();
-
-                int unreadCount  = _newsItems.Count(n => !n.IsRead);
-                int urgentUnread = _newsItems.Count(n => !n.IsRead && n.OriginalItem?.IsUrgent == true);
-
-                NewsListView.ItemsSource = _newsItems;
-                NewsEmptyText.Visibility = _newsItems.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-                LogService.Info("HomePage", $"お知らせ取得完了: {_newsItems.Count} 件, 未読: {unreadCount} 件");
-
-                ShowNewsUnreadBanners(unreadCount, urgentUnread);
-            }
-            catch (Exception ex)
-            {
-                LogService.Error("HomePage", "お知らせ取得失敗", ex);
-                SetNewsEmpty("お知らせの取得に失敗しました");
-            }
-            finally { NewsLoadingRing.IsActive = false; }
-        }
-
-        private void SetNewsEmpty(string message)
-        {
-            NewsListView.ItemsSource = null;
-            NewsEmptyText.Text = message;
-            NewsEmptyText.Visibility = Visibility.Visible;
-        }
-
-        private void ShowNewsUnreadBanners(int unreadCount, int urgentUnread)
-        {
-            if (urgentUnread > 0)
-            {
-                var urgentItem = _newsItems.FirstOrDefault(n => !n.IsRead && n.OriginalItem?.IsUrgent == true);
-                UrgentNewsBanner.Title   = LocalizationService.Get("Home_UrgentNewsTitle");
-                UrgentNewsBanner.Message = urgentItem?.Title ?? "";
-                UrgentNewsBtn.Content    = LocalizationService.Get("Home_NewsUnreadBtn");
-                UrgentNewsBanner.IsOpen  = true;
-            }
-            else
-            {
-                UrgentNewsBanner.IsOpen = false;
-            }
-
-            bool hasRegularUnread = (unreadCount - urgentUnread) > 0;
-            if (hasRegularUnread)
-            {
-                int regularUnread = unreadCount - urgentUnread;
-                NewsUnreadBanner.Title   = string.Format(LocalizationService.Get("Home_NewsUnreadTitle"), regularUnread);
-                NewsUnreadBanner.Message = LocalizationService.Get("Home_NewsUnreadMessage");
-                NewsUnreadBtn.Content    = LocalizationService.Get("Home_NewsUnreadBtn");
-                NewsUnreadBanner.IsOpen  = true;
-            }
-            else
-            {
-                NewsUnreadBanner.IsOpen = false;
-            }
-        }
-
-        private void NewsUnreadBanner_Click(object sender, RoutedEventArgs e)
-        {
-            UrgentNewsBanner.IsOpen  = false;
-            NewsUnreadBanner.IsOpen  = false;
-            if (App.MainWindowInstance is MainWindow mw)
-                mw.NavigateToPendingPage("Notification");
-        }
-
-        private void UrgentNewsBanner_Close(InfoBar sender, object args)  => UrgentNewsBanner.IsOpen  = false;
-        private void NewsUnreadBanner_Close(InfoBar sender, object args)   => NewsUnreadBanner.IsOpen  = false;
-
-
-
-
-
-
-        private void NewsItem_Click(object sender, ItemClickEventArgs e)
-        {
-            if (e.ClickedItem is not NewsDisplayItem item) return;
-
-
-            NewsReadService.MarkRead(item.Id);
-            item.IsRead = true;
-            RefreshNewsList();
-            LogService.Info("HomePage", $"お知らせクリック: {item.Title}");
-
-
-            if (item.OriginalItem != null && App.MainWindowInstance is MainWindow mw)
-                mw.NavigateToNewsDetail(item.OriginalItem);
-        }
-
-
-        private void MarkReadBtn_Click(object sender, RoutedEventArgs e)
-        {
-            if (sender is Button btn && btn.Tag is NewsDisplayItem item)
-            {
-                NewsReadService.MarkRead(item.Id);
-                item.IsRead = true;
-                RefreshNewsList();
-                LogService.Info("HomePage", $"既読: {item.Title}");
-            }
-        }
-
-        private void MarkAllRead_Click(object sender, RoutedEventArgs e)
-        {
-            if (_newsItems.Count == 0) return;
-            NewsReadService.MarkAllRead(_newsItems.Select(n => n.Id));
-            foreach (var n in _newsItems) n.IsRead = true;
-            RefreshNewsList();
-            LogService.Info("HomePage", "すべて既読にしました");
-        }
-
-        private void RefreshNewsList()
-        {
-            NewsListView.ItemsSource = null;
-            NewsListView.ItemsSource = _newsItems;
-        }
-
-
         private async Task CheckAppUpdatePopupAsync()
         {
-            var config = ConfigService.Load();
+            var config = ConfigService.Load() ?? new AppConfig();
             if (!config.NotifyAppUpdate) return;
-            var result = await AppUpdateService.CheckAsync();
+            var result = await AppUpdateService.CheckAsync(config.IncludeAppPreReleases);
             if (result?.HasUpdate != true) return;
             LogService.Info("HomePage", $"アプリ更新あり: {result.LatestTag}");
             AppUpdateBody.Text = $"バージョン {result.LatestTag} が利用可能です。\n現在のバージョン: {App.AppVersion}";
@@ -1455,41 +1417,6 @@ namespace AmongUsModManager.Pages
         }
 
 
-        private void LoadLastMethod() { LastMethodText.Text = "前回の方法を適用"; LastMethodBtn.IsEnabled = false; }
-
-        private async void QuickInstallFromFile_Click(object sender, RoutedEventArgs e)
-        {
-            var picker = new FileOpenPicker();
-            picker.FileTypeFilter.Add(".zip");
-            var hwnd = WinRT.Interop.WindowNative.GetWindowHandle(App.MainWindowInstance);
-            WinRT.Interop.InitializeWithWindow.Initialize(picker, hwnd);
-            var file = await picker.PickSingleFileAsync();
-            if (file != null && App.MainWindowInstance is MainWindow mw)
-                mw.NavigateToPendingPage("ModInstall");
-        }
-
-        private async void QuickInstallFromCode_Click(object sender, RoutedEventArgs e)
-        {
-            ShareCodeBox.Text = "";
-            ShareCodeDialog.XamlRoot = this.XamlRoot;
-            var result = await ShareCodeDialog.ShowAsync();
-            if (result == ContentDialogResult.Primary && !string.IsNullOrWhiteSpace(ShareCodeBox.Text))
-            {
-                var data = ShareCodeService.Decode(ShareCodeBox.Text.Trim());
-                if (data != null)
-                    await new ContentDialog
-                    {
-                        Title = "共有コード情報",
-                        Content = $"Mod: {data.ModName}\nバージョン: {data.Version}\nプラットフォーム: {data.Platform}",
-                        PrimaryButtonText = "インストールへ",
-                        CloseButtonText = "キャンセル",
-                        XamlRoot = this.XamlRoot
-                    }.ShowAsync();
-                if (App.MainWindowInstance is MainWindow mw) mw.NavigateToPendingPage("ModInstall");
-            }
-        }
-
-        private void QuickInstallLastMethod_Click(object sender, RoutedEventArgs e) { }
     }
 
 

@@ -7,11 +7,18 @@
     mc:Ignorable="d">
 
     <Grid Padding="32">
-        <ScrollViewer x:Name="TextScrollViewer">
-            <StackPanel Spacing="20" MaxWidth="800" HorizontalAlignment="Left">
+        <ScrollViewer x:Name="TextScrollViewer"
+                      HorizontalContentAlignment="Stretch">
+            <StackPanel Spacing="20" MaxWidth="1000" HorizontalAlignment="Stretch">
                 <Button Content="← 戻る" Click="BackButton_Click" Style="{StaticResource TextBlockButtonStyle}"/>
                 <TextBlock x:Name="TitleText" FontSize="32" FontWeight="Bold" TextWrapping="Wrap"/>
                 <TextBlock x:Name="DateText" Foreground="Gray"/>
+                <Border x:Name="StatusBadge" Visibility="Collapsed"
+                        CornerRadius="6" Padding="10,5"
+                        HorizontalAlignment="Left">
+                    <TextBlock x:Name="StatusText" Foreground="White"
+                               FontSize="13" FontWeight="SemiBold"/>
+                </Border>
                 <MenuFlyoutSeparator/>
 
                 <TextBlock x:Name="ContentText" FontSize="16" TextWrapping="Wrap" LineHeight="28"

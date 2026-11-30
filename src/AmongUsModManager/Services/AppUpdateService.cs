@@ -41,14 +41,25 @@ namespace AmongUsModManager.Models.Services
             _http.DefaultRequestHeaders.Add("User-Agent", "AmongUsModManager-App");
         }
 
-        public static async Task<UpdateResult?> CheckAsync()
+        public static async Task<UpdateResult?> CheckAsync(bool includePreReleases = false)
         {
             if (IsAutoUpdateDisabled) return null;
 
             try
             {
-                var release = await _http.GetFromJsonAsync<GitHubReleaseInfo>(
-                    $"https://api.github.com/repos/{Owner}/{Repo}/releases/latest");
+                GitHubReleaseInfo? release;
+                if (includePreReleases)
+                {
+                    var releases = await _http.GetFromJsonAsync<List<GitHubReleaseInfo>>(
+                        $"https://api.github.com/repos/{Owner}/{Repo}/releases?per_page=30");
+                    release = releases?.Find(candidate => !string.IsNullOrWhiteSpace(candidate.tag_name));
+                }
+                else
+                {
+                    release = await _http.GetFromJsonAsync<GitHubReleaseInfo>(
+                        $"https://api.github.com/repos/{Owner}/{Repo}/releases/latest");
+                }
+
                 if (release == null) return null;
 
                 bool hasUpdate = release.tag_name != App.AppVersion
@@ -68,7 +79,7 @@ namespace AmongUsModManager.Models.Services
             catch { return null; }
         }
 
-        public static async Task<List<UpdateResult>> GetVersionHistoryAsync()
+        public static async Task<List<UpdateResult>> GetVersionHistoryAsync(bool includePreReleases = false)
         {
             var results = new List<UpdateResult>();
             try
@@ -81,6 +92,7 @@ namespace AmongUsModManager.Models.Services
                 foreach (var release in releases)
                 {
                     if (string.IsNullOrEmpty(release.tag_name)) continue;
+                    if (release.prerelease && !includePreReleases) continue;
 
                     var tag = release.tag_name.TrimStart('v');
                     if (!IsVersionAtLeast(tag, "1.4.1")) continue;
@@ -89,7 +101,7 @@ namespace AmongUsModManager.Models.Services
                                   || release.tag_name == $"v{App.AppVersion}";
 
                     bool isLatest = false;
-                    if (!latestMarked && !release.prerelease)
+                    if (!latestMarked && (includePreReleases || !release.prerelease))
                     {
                         isLatest = true;
                         latestMarked = true;

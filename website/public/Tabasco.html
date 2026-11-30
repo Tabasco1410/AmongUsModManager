@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="root" content="./">
+  <meta name="robots" content="noindex,nofollow">
+  <title>お問い合わせ管理 — Among Us Mod Manager</title>
+  <link rel="icon" type="image/png" href="./assets/Icon.png">
+  <script src="./theme-init.js"></script>
+  <link rel="stylesheet" href="./common.css">
+  <style>
+    .admin-grid{display:grid;grid-template-columns:minmax(240px,.8fr) minmax(0,1.5fr);gap:18px;align-items:start}
+    .admin-card{padding:22px}
+    .admin-toolbar{display:flex;gap:10px;align-items:center;justify-content:space-between;margin-bottom:14px}
+    .admin-list{display:grid;gap:8px}
+    .admin-ticket{width:100%;text-align:left;padding:12px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text);cursor:pointer}
+    .admin-ticket.active{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+    .admin-ticket small,.admin-note{display:block;color:var(--text-sec);margin-top:5px;font-size:.82em}
+    .admin-thread{display:grid;gap:9px;max-height:55vh;overflow:auto;margin:14px 0}
+    .admin-message{padding:10px 12px;border-radius:8px;background:var(--surface);white-space:pre-wrap;overflow-wrap:anywhere}
+    .admin-message.admin{border-left:3px solid var(--accent)}
+    .admin-message.user{border-left:3px solid var(--border2)}
+    .admin-message small{display:block;color:var(--text-sec);margin-bottom:5px}
+    .admin-form{display:grid;gap:10px}
+    .admin-form textarea{width:100%;min-height:120px;padding:10px 12px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text);font:inherit}
+    .admin-hidden{display:none!important}
+    .admin-error{color:#d9534f;font-size:.85em}
+    @media(max-width:760px){.admin-grid{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+<button id="hamburger">☰</button>
+<aside id="sidebar"></aside>
+<main>
+  <div class="container">
+    <h1 class="page-title">お問い合わせ管理</h1>
+    <p class="page-desc">Tabasco1410 のGitHubアカウントでサインインしてください。</p>
+    <section id="login-panel" class="card admin-card">
+      <button id="login-button" class="btn btn-primary" type="button">GitHubで管理者ログイン</button>
+      <div id="login-error" class="admin-error" role="status"></div>
+    </section>
+    <section id="dashboard" class="admin-hidden">
+      <div class="admin-toolbar">
+        <span id="admin-account" class="admin-note"></span>
+        <div>
+          <button id="refresh-button" class="btn" type="button">更新</button>
+          <button id="logout-button" class="btn" type="button">ログアウト</button>
+        </div>
+      </div>
+      <div class="admin-grid">
+        <section class="card admin-card">
+          <h2>問い合わせ</h2>
+          <div id="ticket-list" class="admin-list"></div>
+        </section>
+        <section class="card admin-card">
+          <div id="thread-empty" class="admin-note">問い合わせを選択してください。</div>
+          <div id="thread-panel" class="admin-hidden">
+            <h2 id="thread-title"></h2>
+            <div id="thread-meta" class="admin-note"></div>
+            <div id="thread-messages" class="admin-thread" aria-live="polite"></div>
+            <form id="reply-form" class="admin-form">
+              <textarea id="reply-message" maxlength="5000" required placeholder="返信内容"></textarea>
+              <button class="btn btn-primary" type="submit">返信を送信</button>
+              <div id="reply-error" class="admin-error" role="status"></div>
+            </form>
+          </div>
+        </section>
+      </div>
+    </section>
+    <footer class="page-footer">&copy; 2025 Among Us Mod Manager / Tabasco1410</footer>
+  </div>
+</main>
+<button id="back-to-top">↑</button>
+<script src="./common.js"></script>
+<script src="./firebase-config.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="./support-client.js"></script>
+<script src="./admin-support.js"></script>
+</body>
+</html>

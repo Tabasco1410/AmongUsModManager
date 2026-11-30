@@ -1,0 +1,50 @@
+name: Notify support tickets on Discord
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: support-discord-notifier
+  cancel-in-progress: false
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: scripts/support-notifier/package-lock.json
+      - name: Check notifier secrets
+        id: secrets
+        shell: bash
+        env:
+          FIREBASE_SUPPORT_NOTIFIER_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SUPPORT_NOTIFIER_SERVICE_ACCOUNT }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+        run: |
+          if [[ -z "$FIREBASE_SUPPORT_NOTIFIER_SERVICE_ACCOUNT" || -z "$DISCORD_WEBHOOK_URL" ]]; then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Support notifications skipped until both repository secrets are configured."
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: google-github-actions/auth@v2
+        if: steps.secrets.outputs.ready == 'true'
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SUPPORT_NOTIFIER_SERVICE_ACCOUNT }}
+      - name: Install notifier dependencies
+        if: steps.secrets.outputs.ready == 'true'
+        run: npm ci --prefix scripts/support-notifier
+      - name: Send pending Discord notifications
+        if: steps.secrets.outputs.ready == 'true'
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+        run: node scripts/support-notifier/index.mjs

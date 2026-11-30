@@ -150,6 +150,9 @@
 		<Content Include="Resources\string.csv">
 			<CopyToOutputDirectory>Always</CopyToOutputDirectory>
 		</Content>
+		<Content Include="Resources\HelpQuestions.json">
+			<CopyToOutputDirectory>Always</CopyToOutputDirectory>
+		</Content>
 	</ItemGroup>
 	<ItemGroup>
 	  <None Include="Resources\Among Us_icon.png" />

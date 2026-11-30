@@ -22,7 +22,13 @@ for (const file of [
   "pages/releases.html",
   "pages/news.html",
   "pages/faq.html",
+  "pages/contact.html",
   "pages/about.html",
+  "Tabasco.html",
+  "firebase-config.js",
+  "support-client.js",
+  "support-page.js",
+  "admin-support.js",
   "blog/index.html",
   "blog/index.json",
 ]) {

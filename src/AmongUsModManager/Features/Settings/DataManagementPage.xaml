@@ -13,8 +13,10 @@
         <models:StringToVisibilityConverter x:Key="StringToVisibilityConverter"/>
     </Page.Resources>
 
-    <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <StackPanel Spacing="16" Margin="28,20,28,32">
+    <ScrollViewer VerticalScrollBarVisibility="Auto"
+                  HorizontalContentAlignment="Stretch">
+        <StackPanel Spacing="16" Margin="28,20,28,32"
+                    MaxWidth="1200" HorizontalAlignment="Stretch">
 
             <TextBlock x:Name="DataManagementPageTitle" Text="データ管理" FontSize="26" FontWeight="SemiBold"/>
             <TextBlock Text="フレンドコード・バンリストを管理します"

@@ -28,6 +28,7 @@
         <a class="nav-item" href="${r}pages/news.html"     data-page="news">    <span class="nav-icon">◎</span>お知らせ</a>
         <a class="nav-item" href="${r}blog/index.html"     data-page="blog">    <span class="nav-icon">✎</span>Blog</a>
         <a class="nav-item" href="${r}pages/faq.html"      data-page="faq">     <span class="nav-icon">?</span>FAQ</a>
+        <a class="nav-item" href="${r}pages/contact.html"  data-page="contact"><span class="nav-icon">✉</span>お問い合わせ</a>
         <a class="nav-item" href="${r}pages/about.html"    data-page="about">   <span class="nav-icon">i</span>このアプリについて</a>
         <div class="nav-group" style="margin-top:14px;">リンク</div>
         <a class="nav-item" href="https://discord.gg/nFhkYmf9At" target="_blank"><span class="nav-icon">✦</span>Discord</a>

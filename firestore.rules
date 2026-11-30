@@ -1,0 +1,160 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isSupportAdmin() {
+      return signedIn()
+        && request.auth.token.firebase.sign_in_provider == "github.com"
+        && (
+          request.auth.uid == "github.com:159014196"
+          || (
+            request.auth.token.firebase.identities.keys().hasAny(["github.com"])
+            && request.auth.token.firebase.identities["github.com"].hasAny(["159014196"])
+          )
+        );
+    }
+
+    function ticketPath(ticketId) {
+      return /databases/$(database)/documents/supportTickets/$(ticketId);
+    }
+
+    function supportLimitPath(userId) {
+      return /databases/$(database)/documents/supportLimits/$(userId);
+    }
+
+    function isTicketOwner(ticketId) {
+      return signedIn()
+        && get(ticketPath(ticketId)).data.ownerUid == request.auth.uid;
+    }
+
+    function validNewTicket(ticketId) {
+      let data = request.resource.data;
+      let initialMessagePath = /databases/$(database)/documents/supportTickets/$(ticketId)/messages/initial;
+      return signedIn()
+        && data.keys().hasAll([
+          "ownerUid", "category", "subject", "status", "lastSender",
+          "lastUserMessageAt", "createdAt", "updatedAt", "appVersion", "source"
+        ])
+        && data.keys().hasOnly([
+          "ownerUid", "category", "subject", "status", "lastSender",
+          "lastUserMessageAt", "createdAt", "updatedAt", "appVersion", "source"
+        ])
+        && data.ownerUid == request.auth.uid
+        && data.category in ["bug", "question", "feature", "other"]
+        && data.subject is string
+        && data.subject.size() >= 2
+        && data.subject.size() <= 120
+        && data.status == "open"
+        && data.lastSender == "user"
+        && data.lastUserMessageAt == request.time
+        && data.createdAt == request.time
+        && data.updatedAt == request.time
+        && data.appVersion is string
+        && data.appVersion.size() <= 40
+        && data.source in ["app", "website"]
+        && getAfter(supportLimitPath(data.ownerUid)).data.lastTicketAt == request.time
+        && (
+          !exists(supportLimitPath(data.ownerUid))
+          || request.time > get(supportLimitPath(data.ownerUid)).data.lastTicketAt + duration.value(5, "m")
+        )
+        && existsAfter(initialMessagePath)
+        && getAfter(initialMessagePath).data.ownerUid == data.ownerUid
+        && getAfter(initialMessagePath).data.sender == "user"
+        && getAfter(initialMessagePath).data.body is string
+        && getAfter(initialMessagePath).data.body.size() >= 10
+        && getAfter(initialMessagePath).data.body.size() <= 5000
+        && getAfter(initialMessagePath).data.createdAt == request.time
+        && getAfter(initialMessagePath).data.discordNotified == false;
+    }
+
+    function validOwnerTicketUpdate(ticketId) {
+      let changed = request.resource.data.diff(resource.data).affectedKeys();
+      return isTicketOwner(ticketId)
+        && changed.hasOnly(["lastSender", "lastUserMessageAt", "updatedAt"])
+        && changed.hasAll(["lastSender", "lastUserMessageAt", "updatedAt"])
+        && request.resource.data.lastSender == "user"
+        && request.resource.data.lastUserMessageAt == request.time
+        && request.resource.data.updatedAt == request.time
+        && (
+          !resource.data.keys().hasAny(["lastUserMessageAt"])
+          || request.time > resource.data.lastUserMessageAt + duration.value(30, "s")
+        );
+    }
+
+    function validAdminTicketUpdate() {
+      let changed = request.resource.data.diff(resource.data).affectedKeys();
+      return isSupportAdmin()
+        && changed.hasOnly(["lastSender", "lastAdminMessageAt", "updatedAt", "status"])
+        && changed.hasAll(["lastSender", "lastAdminMessageAt", "updatedAt"])
+        && request.resource.data.lastSender == "admin"
+        && request.resource.data.lastAdminMessageAt == request.time
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.status in ["open", "closed"];
+    }
+
+    function validMessage() {
+      return request.resource.data.keys().hasAll([
+          "ownerUid", "sender", "body", "createdAt", "discordNotified"
+        ])
+        && request.resource.data.keys().hasOnly([
+          "ownerUid", "sender", "body", "createdAt", "discordNotified"
+        ])
+        && request.resource.data.body is string
+        && request.resource.data.body.size() >= 1
+        && request.resource.data.body.size() <= 5000
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.discordNotified == false;
+    }
+
+    match /supportTickets/{ticketId} {
+      allow create: if validNewTicket(ticketId);
+      allow get, list: if isSupportAdmin()
+        || (signedIn() && resource.data.ownerUid == request.auth.uid);
+      allow update: if validOwnerTicketUpdate(ticketId) || validAdminTicketUpdate();
+      allow delete: if false;
+
+      match /messages/{messageId} {
+        allow get, list: if isSupportAdmin()
+          || (signedIn() && resource.data.ownerUid == request.auth.uid);
+
+        allow create: if validMessage()
+          && (
+            (
+              request.resource.data.sender == "user"
+              && signedIn()
+              && request.resource.data.ownerUid == request.auth.uid
+              && getAfter(ticketPath(ticketId)).data.ownerUid == request.auth.uid
+              && getAfter(ticketPath(ticketId)).data.lastSender == "user"
+              && getAfter(ticketPath(ticketId)).data.lastUserMessageAt == request.time
+            )
+            || (
+              request.resource.data.sender == "admin"
+              && isSupportAdmin()
+              && get(ticketPath(ticketId)).data.ownerUid == request.resource.data.ownerUid
+              && getAfter(ticketPath(ticketId)).data.lastSender == "admin"
+              && getAfter(ticketPath(ticketId)).data.lastAdminMessageAt == request.time
+            )
+          );
+        allow update, delete: if false;
+      }
+    }
+
+    match /supportLimits/{userId} {
+      allow create: if signedIn()
+        && request.auth.uid == userId
+        && request.resource.data.keys().hasOnly(["lastTicketAt"])
+        && request.resource.data.lastTicketAt == request.time;
+      allow get: if signedIn() && request.auth.uid == userId;
+      allow update: if signedIn()
+        && request.auth.uid == userId
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["lastTicketAt"])
+        && request.resource.data.lastTicketAt == request.time
+        && request.time > resource.data.lastTicketAt + duration.value(5, "m");
+      allow list, delete: if false;
+    }
+  }
+}

@@ -78,7 +78,7 @@ namespace AmongUsModManager
         }
 
         // 起動時にニュースをバックグラウンド取得してバッジ数を更新する
-        // HomePage と同じ NewsUrl（JSON）からフェッチして未読数をキャッシュに反映する
+        // お知らせページと同じ NewsUrl（JSON）からフェッチして未読数をキャッシュに反映する
         private const string NewsUrl = "https://amongusmodmanager.web.app/News.json";
 
         private async Task PrefetchNewsUnreadCountAsync()
@@ -91,7 +91,7 @@ namespace AmongUsModManager
                 var rawList = await http.GetFromJsonAsync<List<NewsItem>>(NewsUrl);
                 if (rawList == null) return;
 
-                // NewsItem.Id が空の場合は HomePage と同じフォールバックキーを使う
+                // NewsItem.Id が空の場合はタイトルと日付を使ったフォールバックキーを使う
                 var allIds = rawList
                     .Select(n => string.IsNullOrEmpty(n.Id) ? $"{n.Title}_{n.Date}" : n.Id)
                     .ToList();
@@ -328,7 +328,8 @@ namespace AmongUsModManager
 
         private async void CheckAppUpdateForPaneAsync()
         {
-            var result = await AppUpdateService.CheckAsync();
+            var config = ConfigService.Load();
+            var result = await AppUpdateService.CheckAsync(config?.IncludeAppPreReleases == true);
             if (result?.HasUpdate == true)
             {
                 _appUpdateUrl = result.ReleaseUrl;
@@ -382,7 +383,8 @@ namespace AmongUsModManager
                 HomeItem.Visibility = Visibility.Visible;
                 ModInstallItem.Visibility = Visibility.Visible;
                 LibraryItem.Visibility = Visibility.Visible;
-                NavSeparator.Visibility = Visibility.Visible;
+                GameNavHeader.Visibility = Visibility.Visible;
+                ToolsNavHeader.Visibility = Visibility.Visible;
                 LogService.Debug("MainWindow", "NavigationUI: セットアップ完了　切り替え");
             }
             else
@@ -393,7 +395,8 @@ namespace AmongUsModManager
                 HomeItem.Visibility = Visibility.Collapsed;
                 ModInstallItem.Visibility = Visibility.Collapsed;
                 LibraryItem.Visibility = Visibility.Collapsed;
-                NavSeparator.Visibility = Visibility.Collapsed;
+                GameNavHeader.Visibility = Visibility.Collapsed;
+                ToolsNavHeader.Visibility = Visibility.Collapsed;
                 LogService.Debug("MainWindow", "NavigationUI: セットアップ中（ペイン非表示）");
             }
         }
@@ -403,11 +406,14 @@ namespace AmongUsModManager
             try
             {
                 HomeItem.Content             = LocalizationService.Get("Nav_Home");
+                GameNavHeader.Content        = LocalizationService.Get("NavHeader_Game");
+                CommunityNavHeader.Content   = LocalizationService.Get("NavHeader_Community");
+                ToolsNavHeader.Content       = LocalizationService.Get("NavHeader_Tools");
                 ModInstallItem.Content       = LocalizationService.Get("Nav_ModInstall");
                 LibraryItem.Content          = LocalizationService.Get("Nav_Library");
                 NotifNavLabel.Text           = LocalizationService.Get("Nav_Notification");
                 ContactNavItem.Content       = LocalizationService.Get("Nav_Contact");
-                ChatBotNavItem.Content       = LocalizationService.Get("Nav_ChatBot");
+                HelpNavItem.Content          = LocalizationService.Get("Nav_Help");
                 VersionNavItem.Content       = LocalizationService.Get("Nav_Version");
                 DataManagementNavItem.Content = LocalizationService.Get("Nav_DataManagement");
                 ConflictCheckNavItem.Content = LocalizationService.Get("Nav_ConflictCheck");
@@ -456,7 +462,7 @@ namespace AmongUsModManager
                 case "About":
                 case "Information": ContentFrame.Navigate(typeof(AboutPage)); break;
                 case "Contact": ContentFrame.Navigate(typeof(ContactPage)); break;
-                case "ChatBot": ContentFrame.Navigate(typeof(ChatBotPage)); break;
+                case "Help": ContentFrame.Navigate(typeof(HelpPage)); break;
                 case "Discord":
                     Process.Start(new ProcessStartInfo("https://discord.com/invite/nFhkYmf9At")
                     { UseShellExecute = true });

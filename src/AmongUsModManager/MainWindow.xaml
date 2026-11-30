@@ -84,6 +84,7 @@
             </NavigationView.PaneHeader>
 
             <NavigationView.MenuItems>
+                <NavigationViewItemHeader x:Name="GameNavHeader"/>
                 <NavigationViewItem x:Name="HomeItem" Tag="Home">
                     <NavigationViewItem.Icon><FontIcon Glyph="&#xE80F;"/></NavigationViewItem.Icon>
                 </NavigationViewItem>
@@ -115,11 +116,12 @@
                     </NavigationViewItem.Content>
                 </NavigationViewItem>
 
+                <NavigationViewItemHeader x:Name="CommunityNavHeader"/>
                 <NavigationViewItem x:Name="ContactNavItem" Tag="Contact">
                     <NavigationViewItem.Icon><FontIcon Glyph="&#xE939;"/></NavigationViewItem.Icon>
                 </NavigationViewItem>
 
-                <NavigationViewItem x:Name="ChatBotNavItem" Tag="ChatBot">
+                <NavigationViewItem x:Name="HelpNavItem" Tag="Help">
                     <NavigationViewItem.Icon><FontIcon Glyph="&#xE8F2;"/></NavigationViewItem.Icon>
                 </NavigationViewItem>
 
@@ -132,8 +134,7 @@
                     </NavigationViewItem.Content>
                 </NavigationViewItem>
 
-                <NavigationViewItemSeparator x:Name="NavSeparator"/>
-
+                <NavigationViewItemHeader x:Name="ToolsNavHeader"/>
                 <NavigationViewItem x:Name="VersionNavItem" Tag="Version">
                     <NavigationViewItem.Icon>
                         <FontIcon Glyph="&#xE81C;"/>

@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="root" content="../">
+  <title>お問い合わせ — Among Us Mod Manager</title>
+  <link rel="icon" type="image/png" href="../assets/Icon.png">
+  <script src="../theme-init.js"></script>
+  <link rel="stylesheet" href="../common.css">
+  <style>
+    .support-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:18px;align-items:start}
+    .support-card{padding:22px}
+    .support-card h2{font-size:1.05em;margin:0 0 14px}
+    .support-form{display:grid;gap:12px}
+    .support-form label{display:grid;gap:6px;font-size:.84em;font-weight:600}
+    .support-form input,.support-form textarea,.support-form select{width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text);font:inherit}
+    .support-form textarea{min-height:145px;resize:vertical}
+    .support-note,.support-error,.support-status{font-size:.82em;line-height:1.6;color:var(--text-sec)}
+    .support-error{color:#d9534f}
+    .support-ticket-list{display:grid;gap:8px}
+    .support-ticket{width:100%;text-align:left;padding:12px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text);cursor:pointer}
+    .support-ticket.active{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+    .support-ticket small{display:block;color:var(--text-sec);margin-top:5px}
+    .support-thread{display:grid;gap:9px;max-height:360px;overflow:auto;margin:14px 0}
+    .support-message{padding:10px 12px;border-radius:8px;background:var(--surface);white-space:pre-wrap;overflow-wrap:anywhere}
+    .support-message.admin{border-left:3px solid var(--accent)}
+    .support-message.user{border-left:3px solid var(--border2)}
+    .support-message small{display:block;color:var(--text-sec);margin-bottom:5px}
+    .support-hidden{display:none!important}
+    @media(max-width:760px){.support-grid{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+<button id="hamburger">☰</button>
+<aside id="sidebar"></aside>
+<main>
+  <div class="container">
+    <h1 class="page-title">お問い合わせ</h1>
+    <p class="page-desc">お問い合わせは非公開で保存されます。管理者への新着通知は数分遅れてDiscordに届きます。返信はこのページで確認できます。</p>
+    <p class="support-note">パスワードや認証コードなどの秘密情報は送信しないでください。このブラウザーの保存データを消去すると、問い合わせ一覧を復元できなくなる場合があります。</p>
+    <div class="support-grid">
+      <section class="card support-card">
+        <h2>新しいお問い合わせ</h2>
+        <form id="create-form" class="support-form">
+          <label>種類
+            <select id="category" required>
+              <option value="bug">不具合の報告</option>
+              <option value="question">質問</option>
+              <option value="feature">機能要望</option>
+              <option value="other">その他</option>
+            </select>
+          </label>
+          <label>件名
+            <input id="subject" maxlength="120" required>
+          </label>
+          <label>内容
+            <textarea id="message" minlength="10" maxlength="5000" required></textarea>
+          </label>
+          <button class="btn btn-primary" type="submit">送信</button>
+          <div id="create-error" class="support-error" role="status"></div>
+          <div id="create-status" class="support-status" role="status"></div>
+        </form>
+      </section>
+      <section class="card support-card">
+        <h2>問い合わせと返信</h2>
+        <div id="empty-state" class="support-note">このブラウザーから送信した問い合わせはここに表示されます。</div>
+        <div id="ticket-list" class="support-ticket-list"></div>
+        <section id="thread-panel" class="support-hidden">
+          <div id="thread-title" class="support-note"></div>
+          <div id="thread-messages" class="support-thread" aria-live="polite"></div>
+          <form id="reply-form" class="support-form">
+            <label>返信
+              <textarea id="reply-message" maxlength="5000" required></textarea>
+            </label>
+            <button class="btn" type="submit">返信を送信</button>
+            <div id="reply-error" class="support-error" role="status"></div>
+          </form>
+        </section>
+      </section>
+    </div>
+    <p class="support-note" style="margin-top:18px"><a href="faq.html">先にFAQを見る</a></p>
+    <footer class="page-footer">&copy; 2025 Among Us Mod Manager / Tabasco1410</footer>
+  </div>
+</main>
+<button id="back-to-top">↑</button>
+<script src="../common.js"></script>
+<script src="../firebase-config.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="../support-client.js"></script>
+<script src="../support-page.js"></script>
+</body>
+</html>

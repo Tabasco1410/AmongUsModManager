@@ -10,6 +10,7 @@ namespace AmongUsModManager.Models
         public string  Content     { get; set; } = string.Empty;
         public string? ContentFile { get; set; }
         public string  Url         { get; set; } = string.Empty;
+        public string  Status      { get; set; } = string.Empty;
         public List<string>? Images { get; set; }
 
         /// <summary>

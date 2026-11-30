@@ -284,6 +284,9 @@ FakesAssemblies/
 # Node.js Tools for Visual Studio
 .ntvs_analysis.dat
 node_modules/
+functions/.env
+functions/.env.*
+!functions/.env.example
 
 # Visual Studio 6 build log
 *.plg
