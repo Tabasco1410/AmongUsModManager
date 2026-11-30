@@ -32,7 +32,8 @@ namespace AmongUsModManager.Pages
             LoadingRing.Visibility = Visibility.Visible;
             try
             {
-                var history = await AppUpdateService.GetVersionHistoryAsync();
+                var config = ConfigService.Load();
+                var history = await AppUpdateService.GetVersionHistoryAsync(config?.IncludeAppPreReleases == true);
                 VersionListView.ItemsSource = history;
             }
             finally

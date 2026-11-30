@@ -508,7 +508,7 @@ namespace AmongUsModManager.Pages
                     var dialog = new ContentDialog
                     {
                         Title = "GitHubと連携しますか？",
-                        Content = $"「{mod.Name}」は {match.Owner}/{match.Repository} と名前が完全一致しました。\n" +
+                        Content = $"「{mod.Name}」の連携候補として {match.Owner}/{match.Repository} が見つかりました。\n" +
                                   "連携すると、このModのバージョン確認とアップデート確認の対象になります。\n\n" +
                                   "「連携しない」を選ぶと、このModについては今後確認しません。\n" +
                                   "あとからメニューの「GitHub連携」で手動連携できます。",
@@ -552,8 +552,71 @@ namespace AmongUsModManager.Pages
         {
             if (string.IsNullOrEmpty(modName)) return null;
 
-            return ModInstallPage.SupportedMods.FirstOrDefault(p =>
-                modName.Equals(p.Name, StringComparison.OrdinalIgnoreCase));
+            string normalizedName = NormalizePresetName(modName);
+            if (normalizedName.Length == 0) return null;
+
+            var matches = ModInstallPage.SupportedMods
+                .Select(p => new
+                {
+                    Preset = p,
+                    Distance = new[] { p.Name, p.Repository }
+                        .Where(name => !string.IsNullOrWhiteSpace(name))
+                        .Select(name => new
+                        {
+                            Name = NormalizePresetName(name),
+                            Distance = GetEditDistance(normalizedName, NormalizePresetName(name))
+                        })
+                        .Where(match =>
+                            match.Distance == 0 ||
+                            (match.Distance == 1 && Math.Min(normalizedName.Length, match.Name.Length) >= 4))
+                        .Select(match => match.Distance)
+                        .DefaultIfEmpty(int.MaxValue)
+                        .Min()
+                })
+                .Where(match => match.Distance <= 1)
+                .OrderBy(match => match.Distance)
+                .ToList();
+
+            if (matches.Count == 0) return null;
+            if (matches.Count > 1 && matches[0].Distance == matches[1].Distance)
+            {
+                LogService.Warn("LibraryPage", $"GitHub自動連携候補が曖昧なためスキップ: {modName}");
+                return null;
+            }
+
+            return matches[0].Preset;
+        }
+
+        private static string NormalizePresetName(string value)
+            => new(value
+                .Where(character => !char.IsWhiteSpace(character) && character != '-' && character != '_')
+                .Select(char.ToUpperInvariant)
+                .ToArray());
+
+        private static int GetEditDistance(string left, string right)
+        {
+            if (left.Length == 0) return right.Length;
+            if (right.Length == 0) return left.Length;
+
+            var previous = new int[right.Length + 1];
+            var current = new int[right.Length + 1];
+            for (int j = 0; j <= right.Length; j++) previous[j] = j;
+
+            for (int i = 1; i <= left.Length; i++)
+            {
+                current[0] = i;
+                for (int j = 1; j <= right.Length; j++)
+                {
+                    int substitutionCost = left[i - 1] == right[j - 1] ? 0 : 1;
+                    current[j] = Math.Min(
+                        Math.Min(current[j - 1] + 1, previous[j] + 1),
+                        previous[j - 1] + substitutionCost);
+                }
+
+                (previous, current) = (current, previous);
+            }
+
+            return previous[right.Length];
         }
 
         private async void UnlinkGitHub_Click(object sender, RoutedEventArgs e)

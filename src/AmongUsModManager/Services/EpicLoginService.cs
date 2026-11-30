@@ -401,6 +401,13 @@ namespace AmongUsModManager.Models.Services
             catch (Exception ex) { LogService.Error("EpicLoginService", "Launcher起動失敗", ex); }
         }
 
+        public static void LaunchGameViaLauncher()
+        {
+            string launchUri = $"com.epicgames.launcher://apps/{EpicAppId}?action=launch&silent=true";
+            LogService.Info("EpicLoginService", $"Epic Games Launcher経由で起動: {launchUri}");
+            Process.Start(new ProcessStartInfo(launchUri) { UseShellExecute = true });
+        }
+
         // ─── ゲームトークン取得 ───────────────────────────────────────────
         public static async Task<string?> GetGameTokenAsync(string accessToken)
         {

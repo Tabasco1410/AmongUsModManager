@@ -1,0 +1,14 @@
+{
+  "name": "amongusmodmanager-support-notifier",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "notify": "node index.mjs"
+  },
+  "dependencies": {
+    "firebase-admin": "^14.5.1"
+  }
+}

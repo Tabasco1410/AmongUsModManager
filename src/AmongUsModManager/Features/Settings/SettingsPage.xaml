@@ -20,14 +20,6 @@
             <Setter Property="Background" Value="Transparent"/>
         </Style>
 
-        <Style x:Key="NavItemStyle" TargetType="ListViewItem">
-            <Setter Property="Height" Value="40"/>
-            <Setter Property="Padding" Value="12,0"/>
-            <Setter Property="CornerRadius" Value="6"/>
-            <Setter Property="Margin" Value="4,2"/>
-            <Setter Property="HorizontalContentAlignment" Value="Left"/>
-            <Setter Property="VerticalContentAlignment" Value="Center"/>
-        </Style>
     </Page.Resources>
 
     <Grid>
@@ -47,63 +39,23 @@
             </InfoBar.ActionButton>
         </InfoBar>
 
-        <TextBlock x:Name="SettingsPageTitle"
-                   Grid.Row="1"
-                   FontSize="28" FontWeight="SemiBold"
-                   Margin="24,20,24,0"/>
+        <StackPanel Grid.Row="1" Margin="24,16,24,8" Spacing="3">
+            <TextBlock x:Name="SettingsPageTitle" FontSize="28" FontWeight="SemiBold"/>
+            <TextBlock x:Name="SettingsPageSubtitle" FontSize="12"
+                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                       TextWrapping="Wrap"/>
+        </StackPanel>
 
         <Grid Grid.Row="2">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="180"/>
-                <ColumnDefinition Width="*"/>
-            </Grid.ColumnDefinitions>
+            <ScrollViewer VerticalScrollBarVisibility="Auto"
+                          HorizontalScrollBarVisibility="Disabled"
+                          HorizontalContentAlignment="Stretch"
+                          Padding="24,8,24,32">
+                <StackPanel Spacing="16" MaxWidth="1200" HorizontalAlignment="Stretch">
 
-            <Border Grid.Column="0"
-                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                    BorderThickness="0,0,1,0">
-                <ListView x:Name="TabNavList"
-                          SelectionChanged="TabNav_SelectionChanged"
-                          SelectedIndex="0"
-                          Padding="8,8,8,8"
-                          SelectionMode="Single">
-                    <ListViewItem x:Name="TabAppearanceItem" Style="{StaticResource NavItemStyle}">
-                        <StackPanel Orientation="Horizontal" Spacing="10">
-                            <FontIcon Glyph="&#xE790;" FontSize="16" VerticalAlignment="Center"/>
-                            <TextBlock x:Name="TabAppearanceLabel" VerticalAlignment="Center" FontSize="13"/>
-                        </StackPanel>
-                    </ListViewItem>
-                    <ListViewItem x:Name="TabGameItem" Style="{StaticResource NavItemStyle}">
-                        <StackPanel Orientation="Horizontal" Spacing="10">
-                            <FontIcon Glyph="&#xE838;" FontSize="16" VerticalAlignment="Center"/>
-                            <TextBlock x:Name="TabGameLabel" VerticalAlignment="Center" FontSize="13"/>
-                        </StackPanel>
-                    </ListViewItem>
-                    <ListViewItem x:Name="TabSystemItem" Style="{StaticResource NavItemStyle}">
-                        <StackPanel Orientation="Horizontal" Spacing="10">
-                            <FontIcon Glyph="&#xE823;" FontSize="16" VerticalAlignment="Center"/>
-                            <TextBlock x:Name="TabSystemLabel" VerticalAlignment="Center" FontSize="13"/>
-                        </StackPanel>
-                    </ListViewItem>
-                    <ListViewItem x:Name="TabNotifItem" Style="{StaticResource NavItemStyle}">
-                        <StackPanel Orientation="Horizontal" Spacing="10">
-                            <FontIcon Glyph="&#xE7E7;" FontSize="16" VerticalAlignment="Center"/>
-                            <TextBlock x:Name="TabNotifLabel" VerticalAlignment="Center" FontSize="13"/>
-                        </StackPanel>
-                    </ListViewItem>
-                </ListView>
-            </Border>
-
-            <Grid Grid.Column="1">
-
-                <!-- ══════════════════════════════════════════
-                     外観タブ (index 0)
-                     ══════════════════════════════════════════ -->
-                <ScrollViewer x:Name="AppearanceContent"
-                              VerticalScrollBarVisibility="Auto"
-                              HorizontalScrollBarVisibility="Disabled"
-                              HorizontalContentAlignment="Stretch"
-                              Padding="24,12,24,32">
-                    <StackPanel Spacing="12" MaxWidth="800" HorizontalAlignment="Left">
+                <!-- 外観 -->
+                <StackPanel Spacing="12">
+                    <StackPanel Spacing="12" MaxWidth="1200" HorizontalAlignment="Stretch">
 
                         <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
                                 BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
@@ -133,18 +85,11 @@
                         </Border>
 
                     </StackPanel>
-                </ScrollViewer>
+                </StackPanel>
 
-                <!-- ══════════════════════════════════════════
-                     ゲームタブ (index 1)
-                     ══════════════════════════════════════════ -->
-                <ScrollViewer x:Name="GameContent"
-                              Visibility="Collapsed"
-                              VerticalScrollBarVisibility="Auto"
-                              HorizontalScrollBarVisibility="Disabled"
-                              HorizontalContentAlignment="Stretch"
-                              Padding="24,12,24,32">
-                    <StackPanel Spacing="12" MaxWidth="800" HorizontalAlignment="Left">
+                <!-- ゲームフォルダとプラットフォーム -->
+                <StackPanel Spacing="12">
+                    <StackPanel Spacing="12" MaxWidth="1200" HorizontalAlignment="Stretch">
 
                         <!-- ゲームフォルダ -->
                         <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
@@ -158,16 +103,18 @@
                                 <TextBlock x:Name="GameFolderSectionDesc"
                                            FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap"/>
 
-                                <Grid ColumnDefinitions="Auto, *, Auto" ColumnSpacing="8" Margin="0,4,0,0">
-                                    <TextBlock Grid.Column="0" VerticalAlignment="Center" FontSize="12"
+                                <Grid RowDefinitions="Auto, Auto" RowSpacing="8" Margin="0,4,0,0">
+                                    <TextBlock VerticalAlignment="Center" FontSize="12"
                                                Foreground="{ThemeResource TextFillColorSecondaryBrush}">
                                         <Run x:Name="SelectedFolderCountText" Text="0"/>
                                         <Run x:Name="SelectedFolderCountLabel"/>
                                     </TextBlock>
-                                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
+                                    <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="8"
+                                                HorizontalAlignment="Right">
                                         <TextBlock x:Name="BulkChangeLabel" VerticalAlignment="Center"
-                                                   FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-                                        <ComboBox x:Name="BulkPlatformSelector" MinWidth="140"
+                                                   FontSize="12" TextWrapping="Wrap" MaxWidth="180"
+                                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                                        <ComboBox x:Name="BulkPlatformSelector" Width="180" MaxWidth="180"
                                                   SelectionChanged="BulkPlatformSelector_Changed">
                                             <ComboBoxItem x:Name="PlatformSelectPlaceholder" Tag="" IsSelected="True"/>
                                             <ComboBoxItem Content="Steam" Tag="Steam"/>
@@ -230,7 +177,7 @@
                                     <StackPanel Spacing="10" Padding="0,8,0,4">
                                         <TextBlock x:Name="AutoDetectDesc" FontSize="12"
                                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-                                        <Grid ColumnDefinitions="*, Auto" MaxWidth="520" HorizontalAlignment="Left">
+                                        <Grid ColumnDefinitions="*, Auto" MaxWidth="1200" HorizontalAlignment="Stretch">
                                             <TextBox x:Name="ScanTargetTextBox" IsReadOnly="True" VerticalAlignment="Center"/>
                                             <Button x:Name="SelectScanTargetBtn" Grid.Column="1"
                                                     Click="SelectScanTarget_Click" Margin="8,0,0,0"/>
@@ -300,7 +247,7 @@
                                 </StackPanel>
                                 <TextBlock x:Name="ModFolderSectionDesc"
                                            FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap"/>
-                                <Grid ColumnDefinitions="*, Auto" MaxWidth="560" HorizontalAlignment="Left">
+                                <Grid ColumnDefinitions="*, Auto" MaxWidth="1200" HorizontalAlignment="Stretch">
                                     <TextBox x:Name="ModDataPathTextBox" IsReadOnly="True" VerticalAlignment="Center"/>
                                     <Button x:Name="ChangeModPathBtn" Click="ChangeModPath_Click"
                                             Grid.Column="1" Margin="8,0,0,0"/>
@@ -309,18 +256,11 @@
                         </Border>
 
                     </StackPanel>
-                </ScrollViewer>
+                </StackPanel>
 
-                <!-- ══════════════════════════════════════════
-                     システムタブ (index 2)
-                     ══════════════════════════════════════════ -->
-                <ScrollViewer x:Name="SystemContent"
-                              Visibility="Collapsed"
-                              VerticalScrollBarVisibility="Auto"
-                              HorizontalScrollBarVisibility="Disabled"
-                              HorizontalContentAlignment="Stretch"
-                              Padding="24,12,24,32">
-                    <StackPanel Spacing="12" MaxWidth="800" HorizontalAlignment="Left">
+                <!-- システムと起動設定 -->
+                <StackPanel Spacing="12">
+                    <StackPanel Spacing="12" MaxWidth="1200" HorizontalAlignment="Stretch">
 
                         <!-- 起動・常駐 -->
                         <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
@@ -399,18 +339,11 @@
                         </Border>
 
                     </StackPanel>
-                </ScrollViewer>
+                </StackPanel>
 
-                <!-- ══════════════════════════════════════════
-                     通知タブ (index 3)
-                     ══════════════════════════════════════════ -->
-                <ScrollViewer x:Name="NotifContent"
-                              Visibility="Collapsed"
-                              VerticalScrollBarVisibility="Auto"
-                              HorizontalScrollBarVisibility="Disabled"
-                              HorizontalContentAlignment="Stretch"
-                              Padding="24,12,24,32">
-                    <StackPanel Spacing="12" MaxWidth="800" HorizontalAlignment="Left">
+                <!-- 通知設定 -->
+                <StackPanel Spacing="12">
+                    <StackPanel Spacing="12" MaxWidth="1200" HorizontalAlignment="Stretch">
 
                         <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
                                 BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
@@ -424,15 +357,20 @@
                                            FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap"/>
                                 <ToggleSwitch x:Name="NotifyModUpdateToggle" Toggled="NotifyToggle_Toggled"/>
                                 <ToggleSwitch x:Name="NotifyAppUpdateToggle" Toggled="NotifyToggle_Toggled"/>
+                                <ToggleSwitch x:Name="IncludeAppPreReleasesToggle" Toggled="NotifyToggle_Toggled"/>
+                                <TextBlock x:Name="IncludeAppPreReleasesDesc"
+                                           FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                           TextWrapping="Wrap" Margin="0,-8,0,0"/>
                                 <ToggleSwitch x:Name="NotifyNewsToggle"      Toggled="NotifyToggle_Toggled"/>
                             </StackPanel>
                         </Border>
 
                     </StackPanel>
-                </ScrollViewer>
+                </StackPanel>
 
+                </StackPanel>
+            </ScrollViewer>
             </Grid>
-        </Grid>
 
         <!-- 保存バー (変更あり時のみ表示) -->
         <Border Grid.Row="3"

@@ -16,10 +16,10 @@
     </Page.Resources>
 
     <Grid>
-        <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <ScrollViewer VerticalScrollBarVisibility="Auto"
+                      HorizontalContentAlignment="Stretch">
             <StackPanel Spacing="12" Margin="28,20,28,32">
 
-                
                 <Grid ColumnDefinitions="Auto, *" ColumnSpacing="20">
                     <TextBlock x:Name="HomePageTitle" Text="ホーム" FontSize="26" FontWeight="SemiBold"
                                VerticalAlignment="Center"/>
@@ -53,29 +53,6 @@
                     </InfoBar.ActionButton>
                 </InfoBar>
 
-                <!-- 重要なお知らせバナー -->
-                <InfoBar x:Name="UrgentNewsBanner"
-                         IsOpen="False" IsClosable="True"
-                         Severity="Warning"
-                         CloseButtonClick="UrgentNewsBanner_Close">
-                    <InfoBar.ActionButton>
-                        <Button x:Name="UrgentNewsBtn"
-                                Click="NewsUnreadBanner_Click"
-                                Style="{StaticResource AccentButtonStyle}"/>
-                    </InfoBar.ActionButton>
-                </InfoBar>
-
-                <!-- 通常の未読お知らせバナー -->
-                <InfoBar x:Name="NewsUnreadBanner"
-                         IsOpen="False" IsClosable="True"
-                         Severity="Informational"
-                         CloseButtonClick="NewsUnreadBanner_Close">
-                    <InfoBar.ActionButton>
-                        <Button x:Name="NewsUnreadBtn"
-                                Click="NewsUnreadBanner_Click"/>
-                    </InfoBar.ActionButton>
-                </InfoBar>
-
                 
                 <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
                         BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
@@ -85,7 +62,8 @@
                             <TextBlock x:Name="LaunchSectionTitle"
                                        FontSize="14" FontWeight="SemiBold"/>
                             <StackPanel Orientation="Horizontal" Spacing="10">
-                                <ComboBox x:Name="ModSelector" Width="300"/>
+                                <ComboBox x:Name="ModSelector" Width="300"
+                                          SelectionChanged="ModSelector_SelectionChanged"/>
                                 <Button x:Name="OpenFolderBtn"
                                         Click="OpenFolderButton_Click"/>
                             </StackPanel>
@@ -99,13 +77,43 @@
                     </Grid>
                 </Border>
 
-                
+                <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                        BorderThickness="1" CornerRadius="8" Padding="20,16">
+                    <Grid ColumnDefinitions="*,*,*,Auto" ColumnSpacing="20">
+                        <StackPanel Spacing="4">
+                            <TextBlock x:Name="LaunchStatusTitle" FontSize="14" FontWeight="SemiBold"/>
+                            <TextBlock x:Name="LaunchStatusTargetLabel" FontSize="11"
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                            <TextBlock x:Name="LaunchStatusTarget" FontSize="14" FontWeight="SemiBold"
+                                       TextTrimming="CharacterEllipsis"/>
+                            <TextBlock x:Name="LaunchStatusPath" FontSize="11"
+                                       Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                                       TextTrimming="CharacterEllipsis"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Spacing="4">
+                            <TextBlock x:Name="LaunchStatusMethodLabel" FontSize="11"
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                            <TextBlock x:Name="LaunchStatusMethod" FontSize="13" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="2" Spacing="4">
+                            <TextBlock x:Name="LaunchStatusEpicLabel" FontSize="11"
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                            <TextBlock x:Name="LaunchStatusEpic" FontSize="13" TextWrapping="Wrap"/>
+                            <TextBlock x:Name="LaunchStatusSteamLabel" FontSize="11"
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                            <TextBlock x:Name="LaunchStatusSteam" FontSize="13" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <Button x:Name="LaunchStatusAccountButton" Grid.Column="3"
+                                VerticalAlignment="Center" Click="OpenAccountSettings_Click"/>
+                    </Grid>
+                </Border>
+
                 <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
                         BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
                         BorderThickness="1" CornerRadius="8" Padding="24,18">
                     <StackPanel Spacing="12">
 
-                        
                         <RelativePanel>
                             <StackPanel x:Name="ReleaseHeaderPanel" Spacing="2">
                                 <TextBlock x:Name="ReleaseSectionTitle"
@@ -130,6 +138,11 @@
                                         Click="ReleaseInfoForceRefresh_Click"/>
                             </StackPanel>
                         </RelativePanel>
+
+                        <TextBlock x:Name="ReleaseSectionSubtitle"
+                                   FontSize="12"
+                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                   TextWrapping="Wrap"/>
 
                         
                         <ListView x:Name="ReleaseListView"
@@ -330,130 +343,6 @@
                     </StackPanel>
                 </Border>
 
-                
-                <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                        BorderThickness="1" CornerRadius="8" Padding="24,18">
-                    <StackPanel Spacing="12">
-
-                        
-                        <RelativePanel>
-                            <StackPanel Spacing="2">
-                                <TextBlock x:Name="HomeNewsSectionTitle"
-                                           FontSize="14" FontWeight="SemiBold"/>
-                                <TextBlock x:Name="HomeNewsSubtitle"
-                                           FontSize="12"
-                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-                            </StackPanel>
-                            <StackPanel Orientation="Horizontal" Spacing="8"
-                                        RelativePanel.AlignRightWithPanel="True"
-                                        RelativePanel.AlignVerticalCenterWithPanel="True">
-                                <ProgressRing x:Name="NewsLoadingRing"
-                                              IsActive="False" Width="16" Height="16"
-                                              VerticalAlignment="Center"/>
-                                <Button x:Name="MarkAllReadBtn"
-                                        Click="MarkAllRead_Click"/>
-                            </StackPanel>
-                        </RelativePanel>
-
-                        
-                        <ListView x:Name="NewsListView"
-                                  SelectionMode="None"
-                                  IsItemClickEnabled="True"
-                                  ItemClick="NewsItem_Click">
-                            <ListView.ItemContainerStyle>
-                                <Style TargetType="ListViewItem">
-                                    <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
-                                    <Setter Property="Padding" Value="0"/>
-                                    <Setter Property="Margin" Value="0,2"/>
-                                </Style>
-                            </ListView.ItemContainerStyle>
-                            <ListView.ItemTemplate>
-                                <DataTemplate x:DataType="local:NewsDisplayItem">
-                                    <Grid ColumnDefinitions="Auto, *, Auto, Auto"
-                                          ColumnSpacing="12" Padding="12,10"
-                                          CornerRadius="6">
-                                        
-                                        <Ellipse Width="8" Height="8" VerticalAlignment="Center"
-                                                 Fill="{x:Bind UnreadDotColor}"/>
-                                        
-                                        <StackPanel Grid.Column="1" Spacing="2"
-                                                    VerticalAlignment="Center">
-                                            <TextBlock Text="{x:Bind Title}" FontSize="14" FontWeight="SemiBold"
-                                                       Opacity="{x:Bind TitleOpacity}"/>
-                                            <TextBlock Text="{x:Bind Content}"
-                                                       FontSize="12"
-                                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                                       TextTrimming="CharacterEllipsis"
-                                                       Opacity="{x:Bind ContentOpacity}"/>
-                                        </StackPanel>
-                                        
-                                        <TextBlock Grid.Column="2"
-                                                   Text="{x:Bind Date}"
-                                                   FontSize="12"
-                                                   Foreground="{ThemeResource TextFillColorTertiaryBrush}"
-                                                   VerticalAlignment="Center"/>
-                                        
-                                        <Button Grid.Column="3"
-                                                Content="{Binding [Home_MarkRead], Source={StaticResource Strings}}"
-                                                FontSize="12"
-                                                Padding="8,4"
-                                                VerticalAlignment="Center"
-                                                Click="MarkReadBtn_Click"
-                                                Tag="{x:Bind}"
-                                                Visibility="{x:Bind UnreadButtonVisibility}"/>
-                                    </Grid>
-                                </DataTemplate>
-                            </ListView.ItemTemplate>
-                        </ListView>
-
-                        <TextBlock x:Name="NewsEmptyText"
-                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                   FontSize="13" HorizontalAlignment="Center"
-                                   Margin="0,8" Visibility="Collapsed"/>
-                    </StackPanel>
-                </Border>
-
-                
-                <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                        BorderThickness="1" CornerRadius="8" Padding="24,18">
-                    <StackPanel Spacing="14">
-                        <StackPanel Spacing="2">
-                            <TextBlock x:Name="QuickInstallTitle"
-                                       FontSize="14" FontWeight="SemiBold"/>
-                            <TextBlock x:Name="QuickInstallSubtitle"
-                                       FontSize="12"
-                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-                        </StackPanel>
-
-                        <StackPanel Orientation="Horizontal" Spacing="10">
-                            <Button Click="QuickInstallFromFile_Click" Width="180" Height="72">
-                                <StackPanel Spacing="6" HorizontalAlignment="Center">
-                                    <FontIcon Glyph="&#xE8E5;" FontSize="22"/>
-                                    <TextBlock x:Name="FromFileText" FontSize="12"/>
-                                </StackPanel>
-                            </Button>
-
-                            <Button Click="QuickInstallFromCode_Click" Width="180" Height="72">
-                                <StackPanel Spacing="6" HorizontalAlignment="Center">
-                                    <FontIcon Glyph="&#xE716;" FontSize="22"/>
-                                    <TextBlock x:Name="FromCodeText" FontSize="12"/>
-                                </StackPanel>
-                            </Button>
-
-                            <Button x:Name="LastMethodBtn"
-                                    Click="QuickInstallLastMethod_Click"
-                                    Width="180" Height="72">
-                                <StackPanel Spacing="6" HorizontalAlignment="Center">
-                                    <FontIcon Glyph="&#xE81C;" FontSize="22"/>
-                                    <TextBlock x:Name="LastMethodText" FontSize="12"/>
-                                </StackPanel>
-                            </Button>
-                        </StackPanel>
-                    </StackPanel>
-                </Border>
-
             </StackPanel>
         </ScrollViewer>
 
@@ -490,19 +379,16 @@
         </ContentDialog>
 
         
-        <ContentDialog x:Name="ShareCodeDialog">
-            <StackPanel Spacing="12" Width="340">
-                <TextBlock x:Name="ShareCodeDesc"
-                           FontSize="13"
-                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-                <TextBox x:Name="ShareCodeBox" FontFamily="Consolas"/>
-            </StackPanel>
-        </ContentDialog>
-
         <ContentDialog x:Name="AppUpdateDialog">
             <StackPanel Spacing="12" Width="340">
                 <TextBlock x:Name="AppUpdateBody" TextWrapping="Wrap" FontSize="13"/>
                 <InfoBar x:Name="AppUpdateChangelogBar" IsOpen="True" IsClosable="False" Severity="Informational"/>
+            </StackPanel>
+        </ContentDialog>
+
+        <ContentDialog x:Name="NewSettingsDialog">
+            <StackPanel Spacing="12" Width="340">
+                <TextBlock x:Name="NewSettingsBody" TextWrapping="Wrap" FontSize="13"/>
             </StackPanel>
         </ContentDialog>
 

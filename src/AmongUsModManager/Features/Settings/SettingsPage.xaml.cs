@@ -53,14 +53,11 @@ namespace AmongUsModManager.Pages
         private void ApplyStrings()
         {
             SettingsPageTitle.Text     = LocalizationService.Get("Settings_Title");
+            SettingsPageSubtitle.Text  = LocalizationService.Get("Settings_Subtitle");
             UnsavedChangesBar.Title   = LocalizationService.Get("Settings_UnsavedTitle");
             UnsavedChangesBar.Message = LocalizationService.Get("Settings_UnsavedMessage");
             SaveAndExitButton.Content = LocalizationService.Get("Settings_SaveAndMove");
 
-            TabAppearanceLabel.Text = LocalizationService.Get("Settings_TabAppearance");
-            TabGameLabel.Text       = LocalizationService.Get("Settings_TabGame");
-            TabSystemLabel.Text     = LocalizationService.Get("Settings_TabSystem");
-            TabNotifLabel.Text      = LocalizationService.Get("Settings_TabNotif");
             LangPendingBar.Message  = LocalizationService.Get("Settings_LangPendingNotice");
 
             GameFolderSectionTitle.Text    = LocalizationService.Get("Settings_GameFolder");
@@ -110,6 +107,8 @@ namespace AmongUsModManager.Pages
             NotifSectionDesc.Text          = LocalizationService.Get("Settings_NotificationDesc");
             NotifyModUpdateToggle.Header   = LocalizationService.Get("Settings_NotifyModUpdate");
             NotifyAppUpdateToggle.Header   = LocalizationService.Get("Settings_NotifyAppUpdate");
+            IncludeAppPreReleasesToggle.Header = LocalizationService.Get("Settings_IncludeAppPreReleases");
+            IncludeAppPreReleasesDesc.Text = LocalizationService.Get("Settings_IncludeAppPreReleasesDesc");
             NotifyNewsToggle.Header        = LocalizationService.Get("Settings_NotifyNews");
 
             AppearanceSectionTitle.Text    = LocalizationService.Get("Settings_Appearance");
@@ -127,17 +126,6 @@ namespace AmongUsModManager.Pages
             _hasChanges = value;
             if (SaveBar != null)
                 SaveBar.Visibility = value ? Visibility.Visible : Visibility.Collapsed;
-        }
-
-        private void TabNav_SelectionChanged(object sender, SelectionChangedEventArgs e)
-        {
-            if (AppearanceContent == null) return;
-
-            int idx = TabNavList.SelectedIndex;
-            AppearanceContent.Visibility = idx == 0 ? Visibility.Visible : Visibility.Collapsed;
-            GameContent.Visibility       = idx == 1 ? Visibility.Visible : Visibility.Collapsed;
-            SystemContent.Visibility     = idx == 2 ? Visibility.Visible : Visibility.Collapsed;
-            NotifContent.Visibility      = idx == 3 ? Visibility.Visible : Visibility.Collapsed;
         }
 
         private void PopulateLanguageComboBox()
@@ -223,6 +211,7 @@ namespace AmongUsModManager.Pages
                 NotifyModUpdateToggle.IsOn  = config.NotifyModUpdate;
                 NotifyAppUpdateToggle.IsOn  = config.NotifyAppUpdate;
                 NotifyNewsToggle.IsOn       = config.NotifyNews;
+                IncludeAppPreReleasesToggle.IsOn = config.IncludeAppPreReleases;
 
                 SelectCurrentLanguageInComboBox(config.Language);
                 _pendingLanguageId = config.Language;
@@ -388,6 +377,7 @@ namespace AmongUsModManager.Pages
             LogService.Info("SettingsPage", $"メインプラットフォーム切り替え: {tag}");
 
             EpicSettingsSection.Visibility = tag == "Epic" ? Visibility.Visible : Visibility.Collapsed;
+            EpicLaunchViaLauncherToggle.IsOn = config.EpicLaunchViaLauncher;
             if (tag == "Epic") RefreshEpicStatus();
 
             LoadMainPlatformUI(config);
@@ -401,13 +391,19 @@ namespace AmongUsModManager.Pages
 
             if (loggedIn)
             {
-                EpicStatusText.Text      = "✅ " + string.Format(LocalizationService.Get("Account_EpicLoggedIn"), config.EpicDisplayName) + " " + LocalizationService.Get("Settings_EpicNoLauncherNeeded");
+                EpicStatusText.Text      = "✅ " + string.Format(LocalizationService.Get("Account_EpicLoggedIn"), config.EpicDisplayName);
+                EpicStatusIcon.Glyph     = "";
+                EpicStatusIcon.Foreground = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.SeaGreen);
+            }
+            else if (config.EpicLaunchViaLauncher)
+            {
+                EpicStatusText.Text      = LocalizationService.Get("Settings_EpicLauncherLoginStatus");
                 EpicStatusIcon.Glyph     = "";
                 EpicStatusIcon.Foreground = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.SeaGreen);
             }
             else
             {
-                EpicStatusText.Text      = "❌ " + LocalizationService.Get("Account_EpicNotLoggedIn");
+                EpicStatusText.Text      = "❌ " + LocalizationService.Get("Settings_EpicDirectLoginRequired");
                 EpicStatusIcon.Glyph     = "";
                 EpicStatusIcon.Foreground = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Tomato);
             }
@@ -432,6 +428,7 @@ namespace AmongUsModManager.Pages
             config.EpicLaunchViaLauncher = EpicLaunchViaLauncherToggle.IsOn;
             ConfigService.Save(config);
             LogService.Info("SettingsPage", $"EpicLaunchViaLauncher: {config.EpicLaunchViaLauncher}");
+            RefreshEpicStatus();
         }
 
         private void AlwaysRunAsAdminToggle_Toggled(object sender, RoutedEventArgs e)
@@ -502,6 +499,7 @@ namespace AmongUsModManager.Pages
             config.NotifyModUpdate = NotifyModUpdateToggle.IsOn;
             config.NotifyAppUpdate = NotifyAppUpdateToggle.IsOn;
             config.NotifyNews      = NotifyNewsToggle.IsOn;
+            config.IncludeAppPreReleases = IncludeAppPreReleasesToggle.IsOn;
 
             if (_pendingLanguageId >= 0)
             {

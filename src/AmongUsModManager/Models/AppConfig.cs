@@ -50,6 +50,8 @@ namespace AmongUsModManager.Models
         public bool NotifyModUpdate { get; set; } = true;
         public bool NotifyAppUpdate { get; set; } = true;
         public bool NotifyNews { get; set; } = true;
+        public bool IncludeAppPreReleases { get; set; } = false;
+        public int LastSeenSettingsAnnouncementVersion { get; set; } = 0;
 
         public bool WatchScreenshots { get; set; } = true;
         public string ScreenshotSavePath { get; set; } = "";
@@ -90,6 +92,7 @@ namespace AmongUsModManager.Models
 
         public List<FriendEntry> Friends { get; set; } = new List<FriendEntry>();
         public List<BanEntry> BanList { get; set; } = new List<BanEntry>();
+        public List<SupportTicketReference> SupportTickets { get; set; } = new List<SupportTicketReference>();
     }
 
     public class NotificationItem
