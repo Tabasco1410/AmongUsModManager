@@ -23,7 +23,7 @@
   --ease: 180ms ease;
 }
 
-body.light {
+:root.light {
   color-scheme: light;
   --bg: #f4f3ef;
   --surface: #fffefa;

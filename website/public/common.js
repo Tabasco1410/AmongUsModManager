@@ -1,15 +1,9 @@
 (function () {
   // ── Theme ──────────────────────────────────────────
-  const stored = localStorage.getItem('theme');
-  const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-  if (stored === 'light' || (!stored && !prefersDark)) {
-    document.body.classList.add('light');
-  }
-
   function applyThemeLabel() {
     const btn = document.getElementById('theme-toggle');
     if (!btn) return;
-    btn.textContent = document.body.classList.contains('light') ? '🌙  ダークモード' : '☀️  ライトモード';
+    btn.textContent = document.documentElement.classList.contains('light') ? '🌙  ダークモード' : '☀️  ライトモード';
   }
 
   // ── Sidebar HTML injection ─────────────────────────
@@ -75,8 +69,8 @@
     const themeBtn = document.getElementById('theme-toggle');
     if (themeBtn) {
       themeBtn.addEventListener('click', () => {
-        document.body.classList.toggle('light');
-        localStorage.setItem('theme', document.body.classList.contains('light') ? 'light' : 'dark');
+        document.documentElement.classList.toggle('light');
+        localStorage.setItem('theme', document.documentElement.classList.contains('light') ? 'light' : 'dark');
         applyThemeLabel();
       });
     }
