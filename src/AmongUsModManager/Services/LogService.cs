@@ -4,6 +4,7 @@ using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Text;
 using System.Threading;
+using System.Collections.Generic;
 
 namespace AmongUsModManager.Models. Services
 {
@@ -34,8 +35,16 @@ namespace AmongUsModManager.Models. Services
         private const int MaxLogFiles = 10;
 
 #if DEBUG
-        public record LogEntry(LogLevel Level, string Source, string Text, DateTime Timestamp);
+        private const int MaxSessionEntries = 5000;
+        private static readonly Queue<LogEntry> SessionEntries = new();
+        public record LogEntry(LogLevel Level, string Source, string Text, DateTime Timestamp, int Sequence);
         public static event Action<LogEntry>? LogWritten;
+
+        public static LogEntry[] GetCurrentSessionEntries()
+        {
+            lock (_lock)
+                return SessionEntries.ToArray();
+        }
 #endif
 
         public static void Initialize(bool appendMode)
@@ -162,6 +171,7 @@ namespace AmongUsModManager.Models. Services
 #if DEBUG
                 string callerInfo = !string.IsNullOrEmpty(caller) ? $"({caller}:{line})" : "";
                 string lineStr = $"[{level,-5}] {DateTime.Now:yyyy-MM-dd HH:mm:ss.fff} [{source} {callerInfo}] #{seq:D5} T{tid:D2} {message}";
+                var entry = new LogEntry(level, source, lineStr, DateTime.Now, seq);
 #else
                 string lineStr = $"[{level,-5}] {DateTime.Now:yyyy-MM-dd HH:mm:ss.fff} [{source}] {message}";
 #endif
@@ -169,10 +179,15 @@ namespace AmongUsModManager.Models. Services
                 {
                     Directory.CreateDirectory(AppDataFolder);
                     File.AppendAllText(_logPath, lineStr + Environment.NewLine, Encoding.UTF8);
+#if DEBUG
+                    SessionEntries.Enqueue(entry);
+                    if (SessionEntries.Count > MaxSessionEntries)
+                        SessionEntries.Dequeue();
+#endif
                 }
 #if DEBUG
                 System.Diagnostics.Debug.WriteLine(lineStr);
-                LogWritten?.Invoke(new LogEntry(level, source, lineStr, DateTime.Now));
+                LogWritten?.Invoke(entry);
 #endif
             }
             catch { /* ログ書き込み失敗は無視 */ }

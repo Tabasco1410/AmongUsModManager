@@ -1,13 +1,11 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Collections.ObjectModel;
 using System.Linq;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
-using Microsoft.UI.Xaml.Media;
+using Windows.ApplicationModel.DataTransfer;
 using Windows.Graphics;
-using Windows.UI;
 using AmongUsModManager.Models.Services;
 
 namespace AmongUsModManager.Pages
@@ -15,20 +13,25 @@ namespace AmongUsModManager.Pages
     public sealed partial class DebugConsoleWindow : Window
     {
         private readonly List<object> _allEntries = new();
-        private readonly ObservableCollection<LogDisplayItem> _displayItems = new();
+        private int _visibleCount;
+#if DEBUG
+        private readonly HashSet<int> _seenSequences = new();
+#endif
 
         public DebugConsoleWindow()
         {
             InitializeComponent();
             Title = "🛠 Debug Console";
-            LogItemsControl.ItemsSource = _displayItems;
-            LoadExistingLogs();
 #if DEBUG
             LogService.LogWritten += OnLogWritten;
             this.Closed += (_, _) => LogService.LogWritten -= OnLogWritten;
+            foreach (var entry in LogService.GetCurrentSessionEntries())
+                AddEntry(entry);
+            RebuildDisplay();
 #else
             this.Closed += (_, _) => { };
 #endif
+            UpdateStatus();
             this.Activated += OnFirstActivated;
         }
 
@@ -51,63 +54,28 @@ namespace AmongUsModManager.Pages
             appWindow.Move(new PointInt32(wa.X + wa.Width - 910, wa.Y + wa.Height - 520));
         }
 
-        private void LoadExistingLogs()
-        {
-            try
-            {
-                string logPath = System.IO.Path.Combine(
-                    Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-                    "AmongUsModManager", "LogOutput.log");
-                if (!System.IO.File.Exists(logPath)) return;
-#if DEBUG
-                foreach (var line in System.IO.File.ReadAllLines(logPath))
-                    _allEntries.Add(new LogService.LogEntry(ParseLevel(line), "", line, DateTime.Now));
-                RebuildDisplay();
-                UpdateStatus();
-#endif
-            }
-            catch { }
-        }
-
-        private LogLevel ParseLevel(string line)
-        {
-            if (line.Contains("[Trace]") || line.Contains("[Trace ")) return LogLevel.Trace;
-            if (line.Contains("[Debug]") || line.Contains("[Debug ")) return LogLevel.Debug;
-            if (line.Contains("[Warn ]") || line.Contains("[Warn  ")) return LogLevel.Warn;
-            if (line.Contains("[Error]") || line.Contains("[Error ")) return LogLevel.Error;
-            return LogLevel.Info;
-        }
-
 #if DEBUG
         private void OnLogWritten(LogService.LogEntry entry)
         {
             DispatcherQueue.TryEnqueue(() =>
             {
-                _allEntries.Add(entry);
-                if (IsVisible(entry.Level))
-                {
-                    _displayItems.Add(ToDisplayItem(entry));
-                    ScrollToBottom();
-                }
+                AddEntry(entry);
                 UpdateStatus();
             });
         }
-#endif
 
-#if DEBUG
-        private static LogDisplayItem ToDisplayItem(LogService.LogEntry entry) => new()
+        private void AddEntry(LogService.LogEntry entry)
         {
-            Text = entry.Text,
-            Foreground = entry.Level == LogLevel.Error
-                ? new SolidColorBrush(Color.FromArgb(255, 255, 107, 107))
-                : new SolidColorBrush(Color.FromArgb(255, 255, 255, 255)),
-        };
-#else
-        private static LogDisplayItem ToDisplayItem(object _) => new()
-        {
-            Text = "",
-            Foreground = new SolidColorBrush(Color.FromArgb(255, 255, 255, 255)),
-        };
+            if (!_seenSequences.Add(entry.Sequence))
+                return;
+
+            _allEntries.Add(entry);
+            if (!IsVisible(entry.Level))
+                return;
+
+            AppendVisibleText(entry.Text);
+            _visibleCount++;
+        }
 #endif
 
         private bool IsVisible(LogLevel level) => level switch
@@ -122,31 +90,62 @@ namespace AmongUsModManager.Pages
 
         private void RebuildDisplay()
         {
-            _displayItems.Clear();
 #if DEBUG
-            foreach (var e in _allEntries.OfType<LogService.LogEntry>().Where(e => IsVisible(e.Level)))
-                _displayItems.Add(ToDisplayItem(e));
+            var visibleEntries = _allEntries.OfType<LogService.LogEntry>()
+                .Where(entry => IsVisible(entry.Level))
+                .ToList();
+            _visibleCount = visibleEntries.Count;
+            SetLogText(string.Join(Environment.NewLine, visibleEntries.Select(entry => entry.Text)));
+#else
+            _visibleCount = 0;
+            SetLogText("");
 #endif
             ScrollToBottom();
+            UpdateStatus();
+        }
+
+        private void AppendVisibleText(string text)
+        {
+            int selectionStart = LogTextBox.SelectionStart;
+            int selectionLength = LogTextBox.SelectionLength;
+            bool keepSelection = selectionLength > 0 || BtnAutoScroll.IsChecked != true;
+            string separator = LogTextBox.Text.Length == 0 ? "" : Environment.NewLine;
+            LogTextBox.Text += separator + text;
+            if (keepSelection)
+                LogTextBox.Select(Math.Min(selectionStart, LogTextBox.Text.Length),
+                    Math.Min(selectionLength, LogTextBox.Text.Length - Math.Min(selectionStart, LogTextBox.Text.Length)));
+            else
+                ScrollToBottom();
+        }
+
+        private void SetLogText(string text)
+        {
+            int selectionStart = LogTextBox.SelectionStart;
+            int selectionLength = LogTextBox.SelectionLength;
+            bool keepSelection = selectionLength > 0 || BtnAutoScroll.IsChecked != true;
+            LogTextBox.Text = text;
+            if (keepSelection)
+                LogTextBox.Select(Math.Min(selectionStart, text.Length),
+                    Math.Min(selectionLength, text.Length - Math.Min(selectionStart, text.Length)));
+            else
+                LogTextBox.Select(text.Length, 0);
         }
 
         private void ScrollToBottom()
         {
             if (BtnAutoScroll.IsChecked != true) return;
 
-            // WinUI3 では ItemsControl のレイアウト反映が非同期になるため
-            // DispatcherQueue を2段階にして確実に最終行までスクロールさせる
             DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
             {
-                LogScrollViewer.UpdateLayout();
-                LogScrollViewer.ChangeView(null, LogScrollViewer.ScrollableHeight, null, disableAnimation: true);
+                if (LogTextBox.SelectionLength == 0)
+                    LogTextBox.Select(LogTextBox.Text.Length, 0);
             });
         }
 
         private void UpdateStatus()
         {
             int total = _allEntries.Count;
-            int shown = _displayItems.Count;
+            int shown = _visibleCount;
 #if DEBUG
             int errors = _allEntries.OfType<LogService.LogEntry>().Count(e => e.Level == LogLevel.Error);
             int warns  = _allEntries.OfType<LogService.LogEntry>().Count(e => e.Level == LogLevel.Warn);
@@ -162,17 +161,23 @@ namespace AmongUsModManager.Pages
 
         private void FilterChanged(object sender, RoutedEventArgs e) => RebuildDisplay();
 
+        private void BtnCopy_Click(object sender, RoutedEventArgs e)
+        {
+            var dataPackage = new DataPackage();
+            dataPackage.SetText(LogTextBox.Text);
+            Clipboard.SetContent(dataPackage);
+            StatusText.Text = $"Copied {_visibleCount} log entries";
+        }
+
         private void BtnClear_Click(object sender, RoutedEventArgs e)
         {
             _allEntries.Clear();
-            _displayItems.Clear();
+            _visibleCount = 0;
+#if DEBUG
+            _seenSequences.Clear();
+#endif
+            LogTextBox.Text = "";
             UpdateStatus();
         }
-    }
-
-    public class LogDisplayItem
-    {
-        public string Text { get; set; } = "";
-        public SolidColorBrush Foreground { get; set; } = new(Color.FromArgb(255, 255, 255, 255));
     }
 }
