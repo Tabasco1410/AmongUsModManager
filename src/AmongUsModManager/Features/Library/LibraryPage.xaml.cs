@@ -12,12 +12,14 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media.Imaging;
 using AmongUsModManager.Models.Services;
 using AmongUsModManager.Models;
+using AmongUsModManager.Services;
 namespace AmongUsModManager.Pages
 {
     public sealed partial class LibraryPage : Page
     {
         private static readonly HttpClient _http = new HttpClient();
         private List<VanillaPathInfo> _issueMods = new();
+        private List<VanillaPathInfo> _versionIssueMods = new();
         private ObservableCollection<VanillaPathInfo> _displayMods = new();
         private bool _isConfirmingLink;
         private static List<VanillaPathInfo>? _lastLoadedMods;
@@ -61,19 +63,32 @@ namespace AmongUsModManager.Pages
             ConfigService.InvalidateCache();
             var config = ConfigService.Load();
             var mods = config.VanillaPaths ?? new List<VanillaPathInfo>();
+            bool migratedConfig = false;
 
             // CurrentVersion が null/空のものだけ "" にする
             // ※ 保存済みのバージョン文字列を上書きしない
             foreach (var m in mods)
+            {
                 if (m.CurrentVersion == null) m.CurrentVersion = "";
+                if (string.IsNullOrWhiteSpace(m.Platform))
+                {
+                    m.Platform = DetectPlatformFromPath(m.Path);
+                    if (string.IsNullOrWhiteSpace(m.Platform))
+                        m.Platform = !string.IsNullOrWhiteSpace(config.MainPlatform)
+                            ? config.MainPlatform
+                            : config.Platform;
+                    migratedConfig |= !string.IsNullOrWhiteSpace(m.Platform);
+                }
+            }
+
+            if (migratedConfig)
+                ConfigService.Save(config);
 
             _displayMods = new ObservableCollection<VanillaPathInfo>(mods);
             LibraryGridView.ItemsSource = _displayMods;
 
             // ③ 表示モードを復元
             RestoreViewMode(config);
-
-            _ = LoadImagesAfterLayoutAsync(mods);
 
             await ConfirmExactMatchLinksAsync(config, mods);
 
@@ -91,11 +106,11 @@ namespace AmongUsModManager.Pages
 
                 foreach (var mod in mods)
                 {
-                    if (string.IsNullOrEmpty(mod.GitHubOwner)) continue;
+                    if (string.IsNullOrEmpty(mod.GitHubOwner) || string.IsNullOrEmpty(mod.GitHubRepo)) continue;
                     try
                     {
-                        string apiUrl = "https://api.github.com/repos/" + mod.GitHubOwner + "/" + mod.GitHubRepo + "/releases/latest";
-                        var rel = await _http.GetFromJsonAsync<GitHubRelease>(apiUrl);
+                        var rel = await ModReleaseService.GetLatestReleaseAsync(
+                            _http, mod.GitHubOwner, mod.GitHubRepo);
                         if (rel?.tag_name != null && rel.tag_name != mod.CurrentVersion)
                             _issueMods.Add(mod);
                     }
@@ -130,73 +145,83 @@ namespace AmongUsModManager.Pages
 
             if (unknownMods.Count > 0)
             {
+                _versionIssueMods = unknownMods;
                 VersionIssueBar.Title = "バージョンが登録されていません";
-                VersionIssueBar.Message = $"「{unknownMods[0].Name}」などのModにバージョンが登録されていません。";
-                VersionIssueActionBtn.Content = "タグを設定する";
-                VersionIssueActionBtn.Click -= ResolveVersionIssues_Click;
-                VersionIssueActionBtn.Click += (s, e) => _ = ShowTagPickerAsync(unknownMods[0], downloadFile: false);
+                VersionIssueBar.Message =
+                    $"「{unknownMods[0].Name}」などのModにバージョンが登録されていません。タグだけ設定するか、最新版・別バージョンをインストールできます。";
+                VersionIssueActionBtn.Content = "タグ設定・更新方法を選ぶ";
                 VersionIssueBar.IsOpen = true;
             }
             else
             {
+                _versionIssueMods = _issueMods;
                 VersionIssueBar.IsOpen = _issueMods.Count > 0;
                 VersionIssueActionBtn.Content = "確認して解決する";
             }
         }
 
-        // ② LayoutUpdated を使って確実にレイアウト完了後に画像をロード
-        private async Task LoadImagesAfterLayoutAsync(List<VanillaPathInfo> mods)
+        private static string DetectPlatformFromPath(string? path)
         {
-            var tcs = new TaskCompletionSource<bool>();
-            EventHandler<object>? handler = null;
-            handler = (s, _) =>
+            string normalizedPath = (path ?? "").Replace('/', '\\');
+            if (normalizedPath.IndexOf("\\steamapps\\common\\", StringComparison.OrdinalIgnoreCase) >= 0)
+                return "Steam";
+            if (normalizedPath.IndexOf("\\WindowsApps\\", StringComparison.OrdinalIgnoreCase) >= 0)
+                return "MSStore";
+            if (normalizedPath.IndexOf("\\Epic Games\\", StringComparison.OrdinalIgnoreCase) >= 0)
+                return "Epic";
+            if (normalizedPath.IndexOf("\\itch\\", StringComparison.OrdinalIgnoreCase) >= 0)
+                return "Itch";
+            return "";
+        }
+
+        private void ModBannerImage_Loaded(object sender, RoutedEventArgs e)
+        {
+            if (sender is not Image image || image.DataContext is not VanillaPathInfo mod)
+                return;
+            if (string.IsNullOrWhiteSpace(mod.GitHubOwner)
+                || string.IsNullOrWhiteSpace(mod.GitHubRepo))
+                return;
+
+            try
             {
-                LibraryGridView.LayoutUpdated -= handler;
-                tcs.TrySetResult(true);
-            };
-            LibraryGridView.LayoutUpdated += handler;
-
-            // タイムアウト保険：LayoutUpdated が来なかった場合も先に進む
-            await Task.WhenAny(tcs.Task, Task.Delay(500));
-
-            foreach (var mod in mods)
+                string owner = Uri.EscapeDataString(mod.GitHubOwner);
+                string repo = Uri.EscapeDataString(mod.GitHubRepo);
+                image.Source = new BitmapImage(
+                    new Uri($"https://opengraph.githubassets.com/1/{owner}/{repo}"));
+            }
+            catch (Exception ex)
             {
-                if (string.IsNullOrEmpty(mod.GitHubOwner) || string.IsNullOrEmpty(mod.GitHubRepo))
-                    continue;
-                try
-                {
-                    var container = LibraryGridView.ContainerFromItem(mod) as GridViewItem;
-                    if (container == null) continue;
-
-                    var img = FindChild<Image>(container, "ModBannerImage");
-                    if (img == null) continue;
-
-                    string url = "https://opengraph.githubassets.com/1/" + mod.GitHubOwner + "/" + mod.GitHubRepo;
-                    img.Source = new BitmapImage(new Uri(url));
-                }
-                catch { }
+                LogService.Warn("LibraryPage", $"Mod画像を読み込めませんでした: {mod.Name} | {ex.Message}");
             }
         }
 
-        private static T? FindChild<T>(DependencyObject parent, string name) where T : FrameworkElement
+        private void LibraryPlatform_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
-            int n = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetChildrenCount(parent);
-            for (int i = 0; i < n; i++)
-            {
-                var child = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetChild(parent, i);
-                if (child is T fe && fe.Name == name) return fe;
-                var found = FindChild<T>(child, name);
-                if (found != null) return found;
-            }
-            return null;
+            if (sender is not ComboBox { Tag: VanillaPathInfo mod, SelectedItem: ComboBoxItem item })
+                return;
+
+            string platform = item.Tag?.ToString() ?? "";
+            var config = ConfigService.Load();
+            var savedMod = config.VanillaPaths?.FirstOrDefault(path =>
+                string.Equals(path.Path, mod.Path, StringComparison.OrdinalIgnoreCase));
+            if (savedMod == null || savedMod.Platform == platform)
+                return;
+
+            savedMod.Platform = platform;
+            mod.Platform = platform;
+            ConfigService.Save(config);
+            LogService.Info("LibraryPage", $"プラットフォームを変更: {mod.Name} → {mod.PlatformLabel}");
         }
 
         private async void ResolveVersionIssues_Click(object sender, RoutedEventArgs e)
         {
+            var modsToResolve = _versionIssueMods.Count > 0 ? _versionIssueMods : _issueMods;
+            if (modsToResolve.Count == 0) return;
+
             var panel = new StackPanel { Spacing = 16, Width = 420 };
             var choiceMap = new Dictionary<VanillaPathInfo, ComboBox>();
 
-            foreach (var mod in _issueMods)
+            foreach (var mod in modsToResolve)
             {
                 var sp = new StackPanel { Spacing = 4 };
                 sp.Children.Add(new TextBlock
@@ -213,11 +238,11 @@ namespace AmongUsModManager.Pages
                 });
 
                 var combo = new ComboBox { HorizontalAlignment = HorizontalAlignment.Stretch, Header = "対応方法" };
-                combo.Items.Add("最新版にアップデートする（ファイルも更新）");
-                combo.Items.Add("タグを手動で選んでアップデートする");
-                combo.Items.Add("タグ設定だけ変更する（ファイルはそのまま）");
+                combo.Items.Add("最新版をインストール／更新する");
+                combo.Items.Add("別のバージョンを選んでインストール／更新する");
+                combo.Items.Add("タグだけ設定する（ファイルは変更しない）");
                 combo.Items.Add("今回はスキップ");
-                combo.SelectedIndex = 0;
+                combo.SelectedIndex = 3;
                 choiceMap[mod] = combo;
                 sp.Children.Add(combo);
                 panel.Children.Add(sp);
@@ -226,7 +251,7 @@ namespace AmongUsModManager.Pages
 
             var dialog = new ContentDialog
             {
-                Title = "バージョン不一致の解決",
+                Title = "タグ設定・バージョンの選択",
                 Content = new ScrollViewer { Content = panel, MaxHeight = 460 },
                 PrimaryButtonText = "実行",
                 CloseButtonText = "キャンセル",
@@ -235,19 +260,38 @@ namespace AmongUsModManager.Pages
 
             if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
 
-            var config = ConfigService.Load();
             foreach (var (mod, combo) in choiceMap)
             {
                 switch (combo.SelectedIndex)
                 {
                     case 0:
                         {
-                            string apiUrl = "https://api.github.com/repos/" + mod.GitHubOwner + "/" + mod.GitHubRepo + "/releases/latest";
-                            var rel = await _http.GetFromJsonAsync<GitHubRelease>(apiUrl);
-                            if (rel?.tag_name != null)
+                            if (string.IsNullOrEmpty(mod.GitHubOwner) || string.IsNullOrEmpty(mod.GitHubRepo))
                             {
-                                await PerformUpdateWithUI(mod, rel.tag_name);
-                                UpdateVersionInConfig(config, mod.Path, rel.tag_name);
+                                await ShowError("更新できません", "GitHubリポジトリが設定されていません。");
+                                break;
+                            }
+                            try
+                            {
+                                var rel = await ModReleaseService.GetLatestReleaseAsync(
+                                    _http, mod.GitHubOwner, mod.GitHubRepo);
+                                if (rel?.tag_name == null)
+                                {
+                                    await ShowError("更新できません", "最新版のリリースが見つかりませんでした。");
+                                    break;
+                                }
+                                if (!await ConfirmPreReleaseUpdateAsync(mod, rel))
+                                    break;
+                                if (await PerformUpdateWithUI(mod, rel.tag_name))
+                                {
+                                    var config = ConfigService.Load();
+                                    UpdateVersionInConfig(config, mod.Path, rel.tag_name);
+                                    ConfigService.Save(config);
+                                }
+                            }
+                            catch (Exception ex)
+                            {
+                                await ShowError("最新版を取得できません", ex.Message);
                             }
                             break;
                         }
@@ -260,23 +304,23 @@ namespace AmongUsModManager.Pages
                 }
             }
 
-            ConfigService.Save(config);
             _lastLoadedAt = DateTime.MinValue;
             await LoadLibraryAsync();
         }
 
         private async Task ShowTagPickerAsync(VanillaPathInfo mod, bool downloadFile)
         {
-            GitHubRelease? latest;
+            if (string.IsNullOrEmpty(mod.GitHubOwner) || string.IsNullOrEmpty(mod.GitHubRepo))
+            {
+                await ShowError("リリースを取得できません", "GitHubリポジトリが設定されていません。");
+                return;
+            }
+
             List<GitHubRelease>? releases;
             try
             {
-                string latestUrl = "https://api.github.com/repos/" + mod.GitHubOwner + "/" + mod.GitHubRepo + "/releases/latest";
                 string listUrl = "https://api.github.com/repos/" + mod.GitHubOwner + "/" + mod.GitHubRepo + "/releases?per_page=50";
-                var t1 = _http.GetFromJsonAsync<GitHubRelease>(latestUrl);
-                var t2 = _http.GetFromJsonAsync<List<GitHubRelease>>(listUrl);
-                latest = await t1;
-                releases = await t2;
+                releases = await _http.GetFromJsonAsync<List<GitHubRelease>>(listUrl);
             }
             catch (Exception ex)
             {
@@ -284,16 +328,32 @@ namespace AmongUsModManager.Pages
                 return;
             }
 
-            if (releases == null || releases.Count == 0) return;
+            if (releases == null || releases.Count == 0)
+            {
+                await ShowError("リリースがありません", "このModのGitHubリポジトリに選択できるリリースがありません。");
+                return;
+            }
 
-            var tagOptions = new List<string>();
-            if (latest?.tag_name != null)
-                tagOptions.Add("最新版 (" + latest.tag_name + ")");
-            tagOptions.AddRange(releases.Select(r => r.tag_name ?? ""));
+            var tagOptions = releases
+                .Where(release => !release.draft && !string.IsNullOrWhiteSpace(release.tag_name))
+                .Select((release, index) => new ReleaseTagOption
+                {
+                    Release = release,
+                    Label = (index == 0 ? "最新版 (" : "") + release.tag_name +
+                            (release.prerelease ? "・プレリリース" : "") +
+                            (index == 0 ? ")" : "")
+                })
+                .ToList();
+            if (tagOptions.Count == 0)
+            {
+                await ShowError("リリースがありません", "このModのGitHubリポジトリに選択できるリリースがありません。");
+                return;
+            }
 
             var combo = new ComboBox
             {
                 ItemsSource = tagOptions,
+                DisplayMemberPath = nameof(ReleaseTagOption.Label),
                 HorizontalAlignment = HorizontalAlignment.Stretch,
                 Header = downloadFile ? "インストールするバージョンを選択" : "バージョン設定値を選択（ファイルはダウンロードしません）",
                 SelectedIndex = 0
@@ -322,13 +382,16 @@ namespace AmongUsModManager.Pages
             };
 
             if (await dlg.ShowAsync() != ContentDialogResult.Primary) return;
-            if (combo.SelectedItem is not string selected) return;
-
-            string tag = selected.StartsWith("最新版") && latest?.tag_name != null
-                ? latest.tag_name : selected;
+            if (combo.SelectedItem is not ReleaseTagOption selected) return;
+            string tag = selected.Release.tag_name;
 
             if (downloadFile)
-                await PerformUpdateWithUI(mod, tag);
+            {
+                if (!await ConfirmPreReleaseUpdateAsync(mod, selected.Release))
+                    return;
+                if (!await PerformUpdateWithUI(mod, tag))
+                    return;
+            }
 
             var config = ConfigService.Load();
             UpdateVersionInConfig(config, mod.Path, tag);
@@ -338,7 +401,7 @@ namespace AmongUsModManager.Pages
             await LoadLibraryAsync();
         }
 
-        private async Task PerformUpdateWithUI(VanillaPathInfo mod, string? tag)
+        private async Task<bool> PerformUpdateWithUI(VanillaPathInfo mod, string? tag)
         {
             UpdateProgressDialog.XamlRoot = this.XamlRoot;
             UpdateStatusText.Text = LocalizationService.Get("Common_Loading");
@@ -349,11 +412,13 @@ namespace AmongUsModManager.Pages
                 await PerformUpdateLogic(mod, tag);
                 UpdateStatusText.Text = LocalizationService.Get("Home_UpdateDone");
                 await Task.Delay(800);
+                return true;
             }
             catch (Exception ex)
             {
                 UpdateStatusText.Text = "エラー: " + ex.Message;
                 await Task.Delay(2000);
+                return false;
             }
             finally { UpdateProgressDialog.Hide(); }
         }
@@ -361,9 +426,13 @@ namespace AmongUsModManager.Pages
         public async Task PerformUpdateLogic(VanillaPathInfo mod, string? specificTag = null)
         {
             LogService.Info("LibraryPage", "アップデート: " + mod.Name);
-            string url = specificTag == null
-                ? "https://api.github.com/repos/" + mod.GitHubOwner + "/" + mod.GitHubRepo + "/releases/latest"
-                : "https://api.github.com/repos/" + mod.GitHubOwner + "/" + mod.GitHubRepo + "/releases/tags/" + specificTag;
+            if (string.IsNullOrEmpty(mod.GitHubOwner) || string.IsNullOrEmpty(mod.GitHubRepo))
+                throw new InvalidOperationException("GitHubリポジトリが設定されていません。");
+
+            string tag = specificTag ?? (await ModReleaseService.GetLatestReleaseAsync(
+                _http, mod.GitHubOwner, mod.GitHubRepo))?.tag_name
+                ?? throw new InvalidOperationException("リリースが見つかりませんでした。");
+            string url = "https://api.github.com/repos/" + mod.GitHubOwner + "/" + mod.GitHubRepo + "/releases/tags/" + tag;
 
             var release = await _http.GetFromJsonAsync<GitHubRelease>(url);
             var dll = release?.assets.FirstOrDefault(a => a.name.EndsWith(".dll", StringComparison.OrdinalIgnoreCase));
@@ -387,15 +456,56 @@ namespace AmongUsModManager.Pages
         private async void UpdateMod_Click(object sender, RoutedEventArgs e)
         {
             if (sender is not MenuFlyoutItem { Tag: VanillaPathInfo mod }) return;
-            if (string.IsNullOrEmpty(mod.GitHubOwner)) return;
-            await PerformUpdateWithUI(mod, tag: null);
+            if (string.IsNullOrEmpty(mod.GitHubOwner) || string.IsNullOrEmpty(mod.GitHubRepo)) return;
+            GitHubRelease? release;
+            try
+            {
+                release = await ModReleaseService.GetLatestReleaseAsync(
+                    _http, mod.GitHubOwner, mod.GitHubRepo);
+            }
+            catch (Exception ex)
+            {
+                await ShowError("最新版を取得できません", ex.Message);
+                return;
+            }
+            if (release == null)
+            {
+                await ShowError("更新できません", "最新版のリリースが見つかりませんでした。");
+                return;
+            }
+            if (!await ConfirmPreReleaseUpdateAsync(mod, release))
+                return;
+            if (!await PerformUpdateWithUI(mod, release.tag_name))
+                return;
             var config = ConfigService.Load();
-            string apiUrl = "https://api.github.com/repos/" + mod.GitHubOwner + "/" + mod.GitHubRepo + "/releases/latest";
-            var rel = await _http.GetFromJsonAsync<GitHubRelease>(apiUrl);
-            if (rel?.tag_name != null) UpdateVersionInConfig(config, mod.Path, rel.tag_name);
+            UpdateVersionInConfig(config, mod.Path, release.tag_name);
             ConfigService.Save(config);
             _lastLoadedAt = DateTime.MinValue;
             await LoadLibraryAsync();
+        }
+
+        private async Task<bool> ConfirmPreReleaseUpdateAsync(VanillaPathInfo mod, GitHubRelease release)
+        {
+            if (!release.prerelease)
+                return true;
+
+            var dialog = new ContentDialog
+            {
+                Title = "プレリリースの更新確認",
+                Content = $"{mod.Name} のプレリリース {release.tag_name} に更新しますか？\n" +
+                          "プレリリースは正式リリース前のバージョンです。",
+                PrimaryButtonText = "更新する",
+                CloseButtonText = "今回は更新しない",
+                DefaultButton = ContentDialogButton.Close,
+                XamlRoot = this.XamlRoot
+            };
+            return await dialog.ShowAsync() == ContentDialogResult.Primary;
+        }
+
+        private sealed class ReleaseTagOption
+        {
+            public GitHubRelease Release { get; init; } = new();
+            public string Label { get; init; } = "";
         }
 
         private async void SetVersionTag_Click(object sender, RoutedEventArgs e)
@@ -539,7 +649,6 @@ namespace AmongUsModManager.Pages
                     ConfigService.Save(config);
                     _displayMods = new ObservableCollection<VanillaPathInfo>(mods);
                     LibraryGridView.ItemsSource = _displayMods;
-                    _ = LoadImagesAfterLayoutAsync(mods);
                 }
             }
             finally
@@ -925,7 +1034,6 @@ namespace AmongUsModManager.Pages
 
             LogService.Info("LibraryPage", $"並び替え保存: {reordered.Count} 件");
 
-            _ = LoadImagesAfterLayoutAsync(reordered);
         }
 
         private void LaunchMod_Click(object sender, RoutedEventArgs e)
