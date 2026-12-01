@@ -23,6 +23,8 @@ namespace AmongUsModManager.Models.Services
         private const string VaultResource = "AmongUsModManager-SupportFirebaseAuth";
         private const string VaultUsername = "anonymous-user";
         private const int MessageLimit = 5000;
+        private const string DocumentsResourceName =
+            $"projects/{ProjectId}/databases/(default)/documents";
         private static readonly string DocumentsUrl =
             $"https://firestore.googleapis.com/v1/projects/{ProjectId}/databases/(default)/documents";
         private static readonly HttpClient Http = new();
@@ -98,7 +100,7 @@ namespace AmongUsModManager.Models.Services
                 };
             }
 
-            var messages = await GetMessagesAsync(session.IdToken, ticketPath);
+            var messages = await GetMessagesAsync(session.IdToken, session.UserId, ticketPath);
             return new SupportTicketThread
             {
                 Ticket = ticket,
@@ -248,13 +250,22 @@ namespace AmongUsModManager.Models.Services
         }
 
         private static async Task<System.Collections.Generic.List<SupportTicketMessage>> GetMessagesAsync(
-            string idToken, string ticketPath)
+            string idToken, string userId, string ticketPath)
         {
             var query = new JsonObject
             {
                 ["structuredQuery"] = new JsonObject
                 {
                     ["from"] = new JsonArray(new JsonObject { ["collectionId"] = "messages" }),
+                    ["where"] = new JsonObject
+                    {
+                        ["fieldFilter"] = new JsonObject
+                        {
+                            ["field"] = new JsonObject { ["fieldPath"] = "ownerUid" },
+                            ["op"] = "EQUAL",
+                            ["value"] = new JsonObject { ["stringValue"] = userId }
+                        }
+                    },
                     ["orderBy"] = new JsonArray(new JsonObject
                     {
                         ["field"] = new JsonObject { ["fieldPath"] = "createdAt" },
@@ -271,9 +282,16 @@ namespace AmongUsModManager.Models.Services
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", idToken);
             using var response = await SendAsync(request);
             using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+            if (document.RootElement.ValueKind != JsonValueKind.Array)
+                throw new InvalidDataException(
+                    $"Firestore returned an unexpected message query response: {document.RootElement.ValueKind}.");
+
             var messages = new System.Collections.Generic.List<SupportTicketMessage>();
             foreach (var result in document.RootElement.EnumerateArray())
             {
+                if (result.ValueKind != JsonValueKind.Object)
+                    throw new InvalidDataException(
+                        $"Firestore returned a message query item of type {result.ValueKind}, not Object.");
                 if (!result.TryGetProperty("document", out var messageDocument))
                     continue;
 
@@ -310,7 +328,7 @@ namespace AmongUsModManager.Models.Services
             {
                 ["update"] = new JsonObject
                 {
-                    ["name"] = documentPath,
+                    ["name"] = ToDocumentResourceName(documentPath),
                     ["fields"] = fields
                 }
             };
@@ -337,6 +355,16 @@ namespace AmongUsModManager.Models.Services
                 write["updateTransforms"] = transforms;
             }
             return write;
+        }
+
+        private static string ToDocumentResourceName(string documentUrl)
+        {
+            string documentsPath = new Uri(DocumentsUrl).AbsolutePath;
+            var uri = new Uri(documentUrl);
+            if (!uri.AbsolutePath.StartsWith(documentsPath + "/", StringComparison.Ordinal))
+                throw new ArgumentException("Firestore document URL is outside the configured project.", nameof(documentUrl));
+
+            return DocumentsResourceName + uri.AbsolutePath[documentsPath.Length..];
         }
 
         private static JsonObject StringValue(string value) =>
@@ -401,8 +429,8 @@ namespace AmongUsModManager.Models.Services
                 return response;
 
             string content = await response.Content.ReadAsStringAsync();
-            string message = ExtractErrorMessage(content);
             var statusCode = response.StatusCode;
+            string message = ExtractErrorMessage(content, statusCode);
             response.Dispose();
             if (message == "OPERATION_NOT_ALLOWED")
                 throw new InvalidOperationException(
@@ -413,25 +441,53 @@ namespace AmongUsModManager.Models.Services
             throw new HttpRequestException(message, null, statusCode);
         }
 
-        private static string ExtractErrorMessage(string content)
+        private static string ExtractErrorMessage(string content, System.Net.HttpStatusCode statusCode)
         {
             try
             {
                 using var document = JsonDocument.Parse(content);
-                if (document.RootElement.TryGetProperty("error", out var error))
+                var root = document.RootElement;
+                if (root.ValueKind == JsonValueKind.Object
+                    && root.TryGetProperty("error", out var error))
                 {
-                    if (error.ValueKind == JsonValueKind.Object
-                        && error.TryGetProperty("message", out var message))
-                        return message.GetString() ?? "Firebase request failed.";
-                    if (error.ValueKind == JsonValueKind.String)
-                        return error.GetString() ?? "Firebase request failed.";
+                    string? message = GetErrorMessage(error);
+                    if (message is not null)
+                        return message;
                 }
+
+                if (root.ValueKind == JsonValueKind.Array)
+                {
+                    foreach (var item in root.EnumerateArray())
+                    {
+                        if (item.ValueKind == JsonValueKind.Object
+                            && item.TryGetProperty("error", out error))
+                        {
+                            string? message = GetErrorMessage(error);
+                            if (message is not null)
+                                return message;
+                        }
+                    }
+                }
+
+                if (root.ValueKind != JsonValueKind.Object)
+                    return $"Firebase request failed with HTTP {(int)statusCode}; response type was {root.ValueKind}.";
             }
             catch (JsonException)
             {
                 return "Firebase returned an invalid response.";
             }
-            return "Firebase request failed.";
+            return $"Firebase request failed with HTTP {(int)statusCode}.";
+        }
+
+        private static string? GetErrorMessage(JsonElement error)
+        {
+            if (error.ValueKind == JsonValueKind.Object
+                && error.TryGetProperty("message", out var message)
+                && message.ValueKind == JsonValueKind.String)
+                return message.GetString();
+            if (error.ValueKind == JsonValueKind.String)
+                return error.GetString();
+            return null;
         }
 
         private static string RequiredString(JsonElement element, string propertyName)
