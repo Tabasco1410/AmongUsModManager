@@ -11,7 +11,6 @@
 
     <Page.Resources>
         <models:BoolToVisibilityConverter        x:Key="BoolToVisibilityConverter"/>
-        <models:InverseBoolToVisibilityConverter x:Key="InverseBoolToVisibilityConverter"/>
         <models:BoolToBlackBrushConverter        x:Key="BoolToBlackBrushConverter"/>
     </Page.Resources>
 
@@ -76,7 +75,7 @@
                 <ColumnDefinition x:Name="DetailCol" Width="0"/>
             </Grid.ColumnDefinitions>
 
-            <ScrollViewer Background="{ThemeResource SystemControlBackgroundAltHighBrush}"
+            <ScrollViewer Background="{ThemeResource SystemControlBackgroundChromeMediumLowBrush}"
                           CornerRadius="8">
 
                 <GridView x:Name="ModGridView" Padding="15"
@@ -94,16 +93,21 @@
                                             <RectangleGeometry Rect="0,0,180,100"/>
                                         </Border.Clip>
                                         <Grid>
+                                            <Border x:Name="ModThumbnailPlaceholder"
+                                                    Background="{ThemeResource SystemControlBackgroundChromeMediumLowBrush}">
+                                                <SymbolIcon Symbol="Library"
+                                                            Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                                                            Width="36" Height="36"/>
+                                            </Border>
                                             <Image Source="{x:Bind ThumbnailUrl}"
+                                                   Loaded="ModThumbnail_Loaded"
+                                                   ImageOpened="ModThumbnail_ImageOpened"
+                                                   ImageFailed="ModThumbnail_ImageFailed"
                                                    Stretch="{x:Bind ImageStretch}"
                                                    HorizontalAlignment="Center"
                                                    VerticalAlignment="Center"
                                                    MaxHeight="100" MaxWidth="180"
                                                    Visibility="{x:Bind HasThumbnail, Converter={StaticResource BoolToVisibilityConverter}}"/>
-                                            <Border Background="{ThemeResource SystemControlBackgroundAccentBrush}"
-                                                    Visibility="{x:Bind HasThumbnail, Converter={StaticResource InverseBoolToVisibilityConverter}}">
-                                                <SymbolIcon Symbol="Library" Foreground="White" Margin="10"/>
-                                            </Border>
                                         </Grid>
                                     </Border>
                                     <StackPanel Padding="10,8,10,10" Spacing="3">
@@ -123,7 +127,7 @@
             </ScrollViewer>
 
             <ListView x:Name="ModListView" Visibility="Collapsed"
-                      Background="{ThemeResource SystemControlBackgroundAltHighBrush}"
+                      Background="{ThemeResource SystemControlBackgroundChromeMediumLowBrush}"
                       CornerRadius="8" Padding="8"
                       SelectionChanged="ModListView_SelectionChanged">
                 <ListView.ItemTemplate>
@@ -136,13 +140,18 @@
                             <Border Width="64" Height="40" CornerRadius="6"
                                     Background="{x:Bind DarkBackground, Converter={StaticResource BoolToBlackBrushConverter}}">
                                 <Grid>
+                                    <Border x:Name="ModThumbnailPlaceholder"
+                                            Background="{ThemeResource SystemControlBackgroundChromeMediumLowBrush}">
+                                        <SymbolIcon Symbol="Library"
+                                                    Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                                                    Width="24" Height="24"/>
+                                    </Border>
                                     <Image Source="{x:Bind ThumbnailUrl}"
+                                           Loaded="ModThumbnail_Loaded"
+                                           ImageOpened="ModThumbnail_ImageOpened"
+                                           ImageFailed="ModThumbnail_ImageFailed"
                                            Stretch="Uniform"
                                            Visibility="{x:Bind HasThumbnail, Converter={StaticResource BoolToVisibilityConverter}}"/>
-                                    <Border Background="{ThemeResource SystemControlBackgroundAccentBrush}"
-                                            Visibility="{x:Bind HasThumbnail, Converter={StaticResource InverseBoolToVisibilityConverter}}">
-                                        <SymbolIcon Symbol="Library" Foreground="White"/>
-                                    </Border>
                                 </Grid>
                             </Border>
                             <StackPanel Grid.Column="1" Spacing="3" VerticalAlignment="Center">

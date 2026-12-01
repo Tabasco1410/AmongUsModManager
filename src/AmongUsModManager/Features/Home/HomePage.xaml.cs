@@ -12,6 +12,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using AmongUsModManager.Models;
 using AmongUsModManager.Models.Services;
+using AmongUsModManager.Services;
 
 namespace AmongUsModManager.Pages
 {
@@ -61,7 +62,6 @@ namespace AmongUsModManager.Pages
             LaunchStatusTargetLabel.Text  = LocalizationService.Get("Home_StatusTarget");
             LaunchStatusMethodLabel.Text  = LocalizationService.Get("Home_StatusMethod");
             LaunchStatusEpicLabel.Text    = LocalizationService.Get("Home_StatusEpicAccount");
-            LaunchStatusSteamLabel.Text   = LocalizationService.Get("Home_StatusSteamAccount");
             LaunchStatusAccountButton.Content = LocalizationService.Get("Home_StatusAccountSettings");
             ReleaseSectionTitle.Text      = LocalizationService.Get("Home_ReleaseSectionTitle");
             ReleaseSectionSubtitle.Text   = LocalizationService.Get("Home_ReleaseSectionSubtitle");
@@ -238,24 +238,15 @@ namespace AmongUsModManager.Pages
             LaunchStatusPath.Text = selected?.Path ?? "";
             LaunchStatusMethod.Text = platform switch
             {
-                "Epic" when config.EpicLaunchViaLauncher => LocalizationService.Get("Home_StatusEpicLauncher"),
                 "Epic" => LocalizationService.Get("Home_StatusEpicDirect"),
                 "Steam" => LocalizationService.Get("Home_StatusSteamDirect"),
                 _ => LocalizationService.Get("Home_StatusDirect")
             };
 
-            bool epicLoggedIn = EpicLoginService.IsLoggedIn(config);
-            LaunchStatusEpic.Text = !epicLoggedIn && platform == "Epic" && config.EpicLaunchViaLauncher
-                ? LocalizationService.Get("Home_StatusLoginNotRequired")
-                : epicLoggedIn
-                    ? string.Format(LocalizationService.Get("Account_EpicLoggedIn"), config.EpicDisplayName)
-                    : LocalizationService.Get("Account_EpicNotLoggedIn");
+            LaunchStatusEpic.Text = EpicLoginService.IsLoggedIn(config)
+                ? string.Format(LocalizationService.Get("Account_EpicLoggedIn"), config.EpicDisplayName)
+                : LocalizationService.Get("Account_EpicNotLoggedIn");
 
-            string steamAccountStatus = !string.IsNullOrEmpty(config.SteamUserId)
-                ? string.Format(LocalizationService.Get("Account_ConnectedSteam"),
-                    string.IsNullOrEmpty(config.SteamUserName) ? config.SteamUserId : config.SteamUserName)
-                : LocalizationService.Get("Account_NotConnectedSteam");
-            LaunchStatusSteam.Text = $"{steamAccountStatus} · {LocalizationService.Get("Home_StatusSteamNote")}";
         }
 
         private void ShowNextBanner()
@@ -286,75 +277,12 @@ namespace AmongUsModManager.Pages
 
 
         private System.Diagnostics.Process? _gameProcess;
-        private FolderSwapState?            _currentSwapState;
 
         private const string SteamAppId = "945360";
         private const string SteamAppIdFileName = "steam_appid.txt";
 
         private static bool HasBepInEx(string path) =>
             File.Exists(Path.Combine(path, "BepInEx", "core", "BepInEx.Unity.IL2CPP.dll"));
-
-        private static string? FindVanillaFolder(AppConfig config, string modPath)
-        {
-            if (!string.IsNullOrEmpty(config.GameInstallPath)
-                && Directory.Exists(config.GameInstallPath)
-                && !string.Equals(config.GameInstallPath, modPath, StringComparison.OrdinalIgnoreCase)
-                && !HasBepInEx(config.GameInstallPath))
-                return config.GameInstallPath;
-
-            foreach (var v in config.VanillaPaths ?? new())
-            {
-                if (string.Equals(v.Path, modPath, StringComparison.OrdinalIgnoreCase)) continue;
-                if (!Directory.Exists(v.Path)) continue;
-                if (!File.Exists(Path.Combine(v.Path, "Among Us.exe"))) continue;
-                if (!HasBepInEx(v.Path)) return v.Path;
-            }
-            return null;
-        }
-
-        private static bool SameParentDir(string a, string b)
-        {
-            var pa = Path.GetDirectoryName(Path.GetFullPath(a));
-            var pb = Path.GetDirectoryName(Path.GetFullPath(b));
-            return string.Equals(pa, pb, StringComparison.OrdinalIgnoreCase);
-        }
-
-        private void TryRestoreSwap()
-        {
-            if (_currentSwapState == null) return;
-            try   { FolderSwapService.RestoreFolders(_currentSwapState); }
-            catch (Exception ex) { LogService.Error("HomePage", "フォルダ復元に失敗", ex); }
-            _currentSwapState = null;
-        }
-
-        private static async Task<bool> GrantSwapPermissionsAsync(string dirPath)
-        {
-            try
-            {
-                LogService.Info("HomePage", $"icacls でアクセス権付与: {dirPath}");
-                var psi = new ProcessStartInfo
-                {
-                    FileName        = "icacls",
-                    Arguments       = $"\"{dirPath}\" /grant *S-1-5-32-545:(OI)(CI)F /T /C",
-                    UseShellExecute = true,
-                    Verb            = "runas",
-                    WindowStyle     = ProcessWindowStyle.Hidden
-                };
-                var proc = Process.Start(psi);
-                if (proc != null)
-                {
-                    await Task.Run(() => proc.WaitForExit(30000));
-                    bool ok = proc.ExitCode == 0;
-                    LogService.Info("HomePage", $"icacls 完了: ExitCode={proc.ExitCode}, 成功={ok}");
-                    return ok;
-                }
-            }
-            catch (Exception ex)
-            {
-                LogService.Warn("HomePage", $"アクセス権設定キャンセルまたは失敗: {ex.Message}");
-            }
-            return false;
-        }
 
         private async void LaunchButton_Click(object sender, RoutedEventArgs e)
         {
@@ -381,26 +309,51 @@ namespace AmongUsModManager.Pages
                 if (releaseItem?.CanUpdate == true)
                 {
                     LogService.Info("HomePage", $"起動前更新確認: {selectedInfo.Name} → {releaseItem.LatestTag}");
-                    var updateDlg = new ContentDialog
+                    if (releaseItem.IsPreRelease)
                     {
-                        Title   = LocalizationService.Get("Home_LaunchUpdateTitle"),
-                        Content = string.Format(LocalizationService.Get("Home_LaunchUpdateContent"),
-                                                selectedInfo.Name, releaseItem.LatestTag),
-                        PrimaryButtonText   = LocalizationService.Get("Home_DetailUpdate"),
-                        SecondaryButtonText = LocalizationService.Get("Home_LaunchAnyway"),
-                        CloseButtonText     = LocalizationService.Get("Common_Cancel"),
-                        DefaultButton       = ContentDialogButton.Primary,
-                        XamlRoot            = this.XamlRoot
-                    };
-                    var updateResult = await updateDlg.ShowAsync();
-                    if (updateResult == ContentDialogResult.Primary)
-                    {
-                        await PerformUpdateAsync(releaseItem);
-                        return;
+                        var preReleaseDlg = new ContentDialog
+                        {
+                            Title = "プレリリースの更新確認",
+                            Content = $"{selectedInfo.Name} のプレリリース {releaseItem.LatestTag} が見つかりました。\n" +
+                                      "プレリリースは正式リリース前のバージョンです。更新してから起動しますか？",
+                            PrimaryButtonText = "更新して起動",
+                            SecondaryButtonText = "更新せず起動",
+                            CloseButtonText = LocalizationService.Get("Common_Cancel"),
+                            DefaultButton = ContentDialogButton.Primary,
+                            XamlRoot = this.XamlRoot
+                        };
+                        var preReleaseResult = await preReleaseDlg.ShowAsync();
+                        if (preReleaseResult == ContentDialogResult.Primary)
+                        {
+                            await PerformUpdateAsync(releaseItem, preReleaseConfirmed: true);
+                            return;
+                        }
+                        if (preReleaseResult != ContentDialogResult.Secondary)
+                            return;
                     }
-                    else if (updateResult == ContentDialogResult.None)
+                    else
                     {
-                        return;
+                        var updateDlg = new ContentDialog
+                        {
+                            Title   = LocalizationService.Get("Home_LaunchUpdateTitle"),
+                            Content = string.Format(LocalizationService.Get("Home_LaunchUpdateContent"),
+                                                    selectedInfo.Name, releaseItem.LatestTag),
+                            PrimaryButtonText   = LocalizationService.Get("Home_DetailUpdate"),
+                            SecondaryButtonText = LocalizationService.Get("Home_LaunchAnyway"),
+                            CloseButtonText     = LocalizationService.Get("Common_Cancel"),
+                            DefaultButton       = ContentDialogButton.Primary,
+                            XamlRoot            = this.XamlRoot
+                        };
+                        var updateResult = await updateDlg.ShowAsync();
+                        if (updateResult == ContentDialogResult.Primary)
+                        {
+                            await PerformUpdateAsync(releaseItem);
+                            return;
+                        }
+                        else if (updateResult == ContentDialogResult.None)
+                        {
+                            return;
+                        }
                     }
                 }
             }
@@ -410,21 +363,6 @@ namespace AmongUsModManager.Pages
                 ? selectedInfo.Platform
                 : config.Platform;
             RefreshLaunchOverview();
-
-            var runningGames = Process.GetProcessesByName("Among Us");
-            bool gameAlreadyRunning = runningGames.Length > 0;
-            foreach (var runningGame in runningGames) runningGame.Dispose();
-            if (folderPlatform == "Epic" && config.EpicLaunchViaLauncher && gameAlreadyRunning)
-            {
-                await new ContentDialog
-                {
-                    Title = "Among Usは起動中です",
-                    Content = "起動中のゲームを閉じてから、もう一度お試しください。",
-                    CloseButtonText = "OK",
-                    XamlRoot = this.XamlRoot
-                }.ShowAsync();
-                return;
-            }
 
             if (folderPlatform == "Steam")
             {
@@ -482,17 +420,16 @@ namespace AmongUsModManager.Pages
             {
                 if (folderPlatform == "Epic")
                 {
-                    if (!config.EpicLaunchViaLauncher && !EpicLoginService.IsLoggedIn(config))
+                    if (!EpicLoginService.IsLoggedIn(config))
                     {
-                        LogService.Info("HomePage", "Epic未ログイン。ログインダイアログを表示します");
                         var loginPrompt = new ContentDialog
                         {
-                            Title = "Epic Games ログインが必要です",
-                            Content = "直接起動には Epic Games へのログインが必要です。\n今すぐログインしますか？",
-                            PrimaryButtonText = "ログインする",
-                            CloseButtonText = "キャンセル",
+                            Title = "Epicアカウント連携が必要です",
+                            Content = "Epic版を起動するには、先にアカウント画面でEpicにログインしてください。",
+                            PrimaryButtonText = LocalizationService.Get("Account_EpicLoginBtn"),
+                            CloseButtonText = LocalizationService.Get("Common_Cancel"),
                             DefaultButton = ContentDialogButton.Primary,
-                            XamlRoot = this.XamlRoot
+                            XamlRoot = XamlRoot
                         };
                         if (await loginPrompt.ShowAsync() != ContentDialogResult.Primary)
                         {
@@ -500,172 +437,46 @@ namespace AmongUsModManager.Pages
                             return;
                         }
 
-                        var loginTcs = new System.Threading.Tasks.TaskCompletionSource<EpicLoginResult>();
+                        var completion = new TaskCompletionSource<EpicLoginResult>(
+                            TaskCreationOptions.RunContinuationsAsynchronously);
                         var loginWindow = new EpicLoginWindow(result =>
-                            DispatcherQueue.TryEnqueue(() => loginTcs.TrySetResult(result)));
-
+                            DispatcherQueue.TryEnqueue(() => completion.TrySetResult(result)));
                         loginWindow.AppWindow.Resize(new Windows.Graphics.SizeInt32(500, 700));
-                        var displayArea = Microsoft.UI.Windowing.DisplayArea.GetFromWindowId(
-                            loginWindow.AppWindow.Id,
-                            Microsoft.UI.Windowing.DisplayAreaFallback.Nearest);
-                        if (displayArea != null)
-                        {
-                            var center = new Windows.Graphics.PointInt32(
-                                displayArea.WorkArea.X + (displayArea.WorkArea.Width - 500) / 2,
-                                displayArea.WorkArea.Y + (displayArea.WorkArea.Height - 700) / 2);
-                            loginWindow.AppWindow.Move(center);
-                        }
                         loginWindow.Activate();
-
-                        var loginResult = await loginTcs.Task;
+                        var loginResult = await completion.Task;
                         if (!loginResult.Success)
                         {
-                            LogService.Warn("HomePage", $"Epic ログイン失敗/キャンセル: {loginResult.Error}");
                             ResetLaunchButton();
-                            if (!loginResult.Error.Contains("キャンセル"))
+                            if (!loginResult.Error.Contains("キャンセル", StringComparison.Ordinal))
                                 await new ContentDialog
                                 {
-                                    Title = "ログイン失敗",
+                                    Title = "Epicログイン失敗",
                                     Content = loginResult.Error,
                                     CloseButtonText = "OK",
-                                    XamlRoot = this.XamlRoot
+                                    XamlRoot = XamlRoot
                                 }.ShowAsync();
                             return;
                         }
-                        LogService.Info("HomePage", $"Epic ログイン成功: {loginResult.DisplayName}");
                     }
 
-                    if (HasBepInEx(path))
+                    LogService.Info("HomePage", $"Epic版Modを登録フォルダから直接起動: {path}");
+                    LaunchBtn.Content = "Epic認証を確認して起動中...";
+                    var epicResult = await EpicLoginService.LaunchDirectAsync(exe, path);
+                    if (!epicResult.Success)
                     {
-                        string? vanillaPath = FindVanillaFolder(config, path);
-                        if (vanillaPath != null && SameParentDir(vanillaPath, path))
+                        LogService.Warn("HomePage", $"Epic直接起動に失敗: {epicResult.Error}");
+                        ResetLaunchButton();
+                        await new ContentDialog
                         {
-                            try
-                            {
-                                LaunchBtn.Content = "🔄  フォルダを準備中...";
-                                LogService.Info("HomePage",
-                                    $"フォルダスワップ: vanilla={vanillaPath}, mod={path}");
-                                _currentSwapState = FolderSwapService.SwapFolders(vanillaPath, path);
-                                path = _currentSwapState.SwappedModPath;
-                                exe  = Path.Combine(path, "Among Us.exe");
-                                LogService.Info("HomePage", $"スワップ後の起動パス: {path}");
-                            }
-                            catch (Exception swapEx)
-                            {
-                                LogService.Error("HomePage", "フォルダスワップ失敗", swapEx);
-                                TryRestoreSwap();
-
-                                bool isAccessDenied = swapEx is UnauthorizedAccessException
-                                    || swapEx.Message.Contains("denied", StringComparison.OrdinalIgnoreCase)
-                                    || swapEx.Message.Contains("Access", StringComparison.OrdinalIgnoreCase);
-
-                                if (isAccessDenied)
-                                {
-                                                    var permDlg = new ContentDialog
-                                    {
-                                        Title   = "フォルダの入れ替えに管理者権限が必要です",
-                                        Content = $"「{Path.GetDirectoryName(vanillaPath)}」 の操作にアクセス権が必要です。\n\n" +
-                                                  "「アクセス権を設定」を選ぶと管理者権限ダイアログが表示され、\n一度だけ権限を付与します（次回以降は不要）。\n\n" +
-                                                  "「このまま起動」はフォルダ入れ替えなしで起動します。",
-                                        PrimaryButtonText   = "アクセス権を設定",
-                                        SecondaryButtonText = "このまま起動",
-                                        CloseButtonText     = "キャンセル",
-                                        DefaultButton       = ContentDialogButton.Primary,
-                                        XamlRoot            = this.XamlRoot
-                                    };
-                                    var choice = await permDlg.ShowAsync();
-
-                                    if (choice == ContentDialogResult.Primary)
-                                    {
-                                        bool granted = await GrantSwapPermissionsAsync(Path.GetDirectoryName(vanillaPath)!);
-                                        if (granted)
-                                        {
-                                            try
-                                            {
-                                                LaunchBtn.Content = "🔄  フォルダを準備中...";
-                                                _currentSwapState = FolderSwapService.SwapFolders(vanillaPath, path);
-                                                path = _currentSwapState.SwappedModPath;
-                                                exe  = Path.Combine(path, "Among Us.exe");
-                                                LogService.Info("HomePage", $"権限付与後スワップ成功: {path}");
-                                            }
-                                            catch (Exception retryEx)
-                                            {
-                                                LogService.Error("HomePage", "権限付与後もスワップ失敗", retryEx);
-                                                TryRestoreSwap();
-                                            }
-                                        }
-                                    }
-                                    else if (choice == ContentDialogResult.None)
-                                    {
-                                        ResetLaunchButton();
-                                        return;
-                                    }
-                                }
-                                else
-                                {
-                                    ResetLaunchButton();
-                                    await new ContentDialog
-                                    {
-                                        Title           = "フォルダの準備に失敗",
-                                        Content         = $"ゲームフォルダの入れ替えに失敗しました。\n{swapEx.Message}",
-                                        CloseButtonText = "OK",
-                                        XamlRoot        = this.XamlRoot
-                                    }.ShowAsync();
-                                    return;
-                                }
-                            }
-                        }
-                        else
-                        {
-                            LogService.Info("HomePage",
-                                vanillaPath == null
-                                    ? "バニラフォルダが見つからないためスワップをスキップ"
-                                    : "バニラとModが別フォルダ階層のためスワップをスキップ");
-                        }
+                            Title = "起動エラー",
+                            Content = epicResult.Error,
+                            CloseButtonText = "OK",
+                            XamlRoot = this.XamlRoot
+                        }.ShowAsync();
+                        return;
                     }
-
-                    ModInstallPage.GrantUsersFullControl(path);
-                    if (config.EpicLaunchViaLauncher)
-                    {
-                        LaunchBtn.Content = "Epic Games Launcherから起動中...";
-                        EpicLoginService.LaunchGameViaLauncher();
-                        _gameProcess = await WaitForGameProcessAsync(TimeSpan.FromSeconds(60));
-                        if (_gameProcess == null)
-                        {
-                            LogService.Warn("HomePage", "Epic Games Launcher経由でゲームプロセスを確認できませんでした");
-                            TryRestoreSwap();
-                            ResetLaunchButton();
-                            await new ContentDialog
-                            {
-                                Title = "ゲームを確認できません",
-                                Content = "Epic Games LauncherからAmong Usを起動できませんでした。Epic Games Launcherにログインし、Among Usがインストール済みであることを確認してください。",
-                                CloseButtonText = "OK",
-                                XamlRoot = this.XamlRoot
-                            }.ShowAsync();
-                            return;
-                        }
-                        LogService.Info("HomePage", $"Epic Games Launcher経由で起動成功 PID={_gameProcess.Id}");
-                    }
-                    else
-                    {
-                        var epicResult = await EpicLoginService.LaunchDirectAsync(exe, path);
-                        if (!epicResult.Success)
-                        {
-                            LogService.Warn("HomePage", $"Epic 直接起動失敗: {epicResult.Error}");
-                            TryRestoreSwap();
-                            ResetLaunchButton();
-                            await new ContentDialog
-                            {
-                                Title = "起動エラー",
-                                Content = epicResult.Error,
-                                CloseButtonText = "OK",
-                                XamlRoot = this.XamlRoot
-                            }.ShowAsync();
-                            return;
-                        }
-                        _gameProcess = epicResult.Process;
-                        LogService.Info("HomePage", $"Epic 直接起動成功 PID={_gameProcess?.Id}");
-                    }
+                    _gameProcess = epicResult.Process;
+                    LogService.Info("HomePage", $"Epic直接起動成功 PID={_gameProcess?.Id}");
                 }
                 else
                 {
@@ -703,18 +514,16 @@ namespace AmongUsModManager.Pages
                 if (_gameProcess != null && !_gameProcess.HasExited)
                 {
                     LaunchBtn.Content = "🎮  プレイ中";
-                    _ = WatchGameProcessAsync(_gameProcess, _currentSwapState);
+                    _ = WatchGameProcessAsync(_gameProcess);
                 }
                 else
                 {
-                    TryRestoreSwap();
                     ResetLaunchButton();
                 }
             }
             catch (Exception ex)
             {
                 LogService.Error("HomePage", "ゲーム起動エラー", ex);
-                TryRestoreSwap();
                 ResetLaunchButton();
                 await new ContentDialog
                 {
@@ -726,9 +535,7 @@ namespace AmongUsModManager.Pages
             }
         }
 
-        private async Task WatchGameProcessAsync(
-            System.Diagnostics.Process proc,
-            FolderSwapState? swapState = null)
+        private async Task WatchGameProcessAsync(System.Diagnostics.Process proc)
         {
             try
             {
@@ -741,18 +548,6 @@ namespace AmongUsModManager.Pages
             }
             finally
             {
-                if (swapState != null && !swapState.IsRestored)
-                {
-                    try
-                    {
-                        FolderSwapService.RestoreFolders(swapState);
-                        LogService.Info("HomePage", "ゲーム終了後にフォルダを復元しました");
-                    }
-                    catch (Exception ex)
-                    {
-                        LogService.Error("HomePage", "ゲーム終了後のフォルダ復元に失敗", ex);
-                    }
-                }
                 DispatcherQueue.TryEnqueue(ResetLaunchButton);
             }
         }
@@ -823,7 +618,6 @@ namespace AmongUsModManager.Pages
             LaunchBtn.IsEnabled = true;
             LaunchBtn.Content = "▶  ゲームを起動";
             _gameProcess      = null;
-            _currentSwapState = null;
         }
 
         private async void OpenFolderButton_Click(object sender, RoutedEventArgs e)
@@ -883,8 +677,8 @@ namespace AmongUsModManager.Pages
                     }
                     try
                     {
-                        var release = await _http.GetFromJsonAsync<GitHubRelease>(
-                            $"https://api.github.com/repos/{mod.GitHubOwner}/{mod.GitHubRepo}/releases/latest");
+                        var release = await ModReleaseService.GetLatestReleaseAsync(
+                            _http, mod.GitHubOwner, mod.GitHubRepo);
                         if (release == null) continue;
 
                         bool notInstalled = string.IsNullOrEmpty(mod.CurrentVersion);
@@ -902,12 +696,14 @@ namespace AmongUsModManager.Pages
                             PublishedAt = release.published_at?.ToString("yyyy/MM/dd") ?? "",
                             ReleaseBody = release.body ?? "",
                             DownloadUrl = release.assets?.FirstOrDefault()?.browser_download_url ?? "",
+                            IsPreRelease = release.prerelease,
                             OriginalMod = mod,
                             CanUpdate = hasUpdate && !notInstalled,
                             CanInstall = notInstalled
                         };
                         if (notInstalled) { ri.BadgeText = "未インストール"; ri.BadgeColor = new SolidColorBrush(Colors.SteelBlue); ri.StatusColor = new SolidColorBrush(Colors.SteelBlue); }
                         else if (isUnknownVersion) { ri.BadgeText = "バージョン不明"; ri.BadgeColor = new SolidColorBrush(Colors.SlateGray); ri.StatusColor = new SolidColorBrush(Colors.SlateGray); }
+                        else if (hasUpdate && release.prerelease) { ri.BadgeText = "プレリリース更新あり"; ri.BadgeColor = new SolidColorBrush(Colors.MediumPurple); ri.StatusColor = new SolidColorBrush(Colors.MediumPurple); }
                         else if (hasUpdate) { ri.BadgeText = "更新あり"; ri.BadgeColor = new SolidColorBrush(Colors.DarkOrange); ri.StatusColor = new SolidColorBrush(Colors.Orange); }
                         else { ri.BadgeText = "最新"; ri.BadgeColor = new SolidColorBrush(Colors.SeaGreen); ri.StatusColor = new SolidColorBrush(Colors.SeaGreen); }
                         items.Add(ri);
@@ -1013,7 +809,7 @@ namespace AmongUsModManager.Pages
         {
             _detailTarget = item;
             DetailModName.Text = item.ModName;
-            DetailTag.Text = item.LatestTag;
+            DetailTag.Text = item.IsPreRelease ? item.LatestTag + " ・プレリリース" : item.LatestTag;
             DetailDate.Text = item.PublishedAt;
 
             bool isDark = ActualTheme == Microsoft.UI.Xaml.ElementTheme.Dark;
@@ -1039,8 +835,24 @@ namespace AmongUsModManager.Pages
         private async void QuickUpdate_Click(object sender, RoutedEventArgs e)
         { if (sender is Button btn && btn.Tag is ReleaseItem item) await PerformUpdateAsync(item); }
 
-        private async Task PerformUpdateAsync(ReleaseItem item)
+        private async Task PerformUpdateAsync(ReleaseItem item, bool preReleaseConfirmed = false)
         {
+            if (item.IsPreRelease && !preReleaseConfirmed)
+            {
+                var preReleaseDlg = new ContentDialog
+                {
+                    Title = "プレリリースの更新確認",
+                    Content = $"{item.ModName} のプレリリース {item.LatestTag} に更新しますか？\n" +
+                              "プレリリースは正式リリース前のバージョンです。",
+                    PrimaryButtonText = "更新する",
+                    CloseButtonText = "今回は更新しない",
+                    DefaultButton = ContentDialogButton.Close,
+                    XamlRoot = this.XamlRoot
+                };
+                if (await preReleaseDlg.ShowAsync() != ContentDialogResult.Primary)
+                    return;
+            }
+
             UpdateProgressDialog.Title = string.Format(LocalizationService.Get("Home_UpdatingMod"), item.ModName);
             UpdateStatusText.Text = LocalizationService.Get("Home_UpdateReady");
             UpdateProgressBar.IsIndeterminate = true;
@@ -1166,6 +978,7 @@ namespace AmongUsModManager.Pages
                             ReleaseBody = release.body ?? "",
                             ReleaseUrl = release.html_url ?? $"https://github.com/{mod.Owner}/{mod.Repository}/releases",
                             IsLatest = release == releases[0],
+                            IsPreRelease = release.prerelease,
                             StatusColor = release == releases[0]
                                 ? new SolidColorBrush(Colors.SeaGreen)
                                 : new SolidColorBrush(Colors.Gray),
@@ -1426,6 +1239,7 @@ namespace AmongUsModManager.Pages
     {
         public string ModName { get; set; } = "";
         public string TagName { get; set; } = "";
+        public string PreReleaseLabel => IsPreRelease ? " ・プレリリース" : "";
         public string PublishedAt { get; set; } = "";
         public string GitHubRepo { get; set; } = "";
         public string ModType { get; set; } = "Mod";
@@ -1433,7 +1247,8 @@ namespace AmongUsModManager.Pages
         public string ReleaseUrl { get; set; } = "";
         public DateTime? PublishedAtDate { get; set; }
         public bool IsLatest { get; set; } = false;
-        public string LatestBadge => IsLatest ? "最新" : "";
+        public string LatestBadge => IsLatest ? (IsPreRelease ? "最新・プレリリース" : "最新") : (IsPreRelease ? "プレリリース" : "");
+        public bool IsPreRelease { get; set; }
         public SolidColorBrush StatusColor { get; set; } = new(Colors.Gray);
         public SolidColorBrush TypeColor { get; set; } = new(Colors.SteelBlue);
     }
@@ -1442,12 +1257,14 @@ namespace AmongUsModManager.Pages
     {
         public string ModName { get; set; } = "";
         public string LatestTag { get; set; } = "";
+        public string PreReleaseLabel => IsPreRelease ? " ・プレリリース" : "";
         public string CurrentVersion { get; set; } = "";
         public string PublishedAt { get; set; } = "";
         public string ReleaseBody { get; set; } = "";
         public string DownloadUrl { get; set; } = "";
         public bool CanUpdate { get; set; }
         public bool CanInstall { get; set; }
+        public bool IsPreRelease { get; set; }
         public string BadgeText { get; set; } = "";
         public SolidColorBrush BadgeColor { get; set; } = new(Colors.Gray);
         public SolidColorBrush StatusColor { get; set; } = new(Colors.Gray);

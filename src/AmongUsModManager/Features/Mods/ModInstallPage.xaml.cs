@@ -51,6 +51,43 @@ namespace AmongUsModManager.Pages
                 .Replace("github.com", "raw.githubusercontent.com")
                 .Replace("/blob/", "/");
 
+        private void ModThumbnail_Loaded(object sender, RoutedEventArgs e)
+        {
+            if (sender is not Image image)
+                return;
+
+            if (GetThumbnailPlaceholder(image) is Border placeholder)
+                placeholder.Visibility = Visibility.Visible;
+            image.Visibility = image.DataContext is ModPreset preset && preset.HasThumbnail
+                ? Visibility.Visible
+                : Visibility.Collapsed;
+        }
+
+        private void ModThumbnail_ImageOpened(object sender, RoutedEventArgs e)
+        {
+            if (sender is not Image image)
+                return;
+
+            image.Visibility = Visibility.Visible;
+            if (GetThumbnailPlaceholder(image) is Border placeholder)
+                placeholder.Visibility = Visibility.Collapsed;
+        }
+
+        private void ModThumbnail_ImageFailed(object sender, RoutedEventArgs e)
+        {
+            if (sender is not Image image)
+                return;
+
+            image.Visibility = Visibility.Collapsed;
+            if (GetThumbnailPlaceholder(image) is Border placeholder)
+                placeholder.Visibility = Visibility.Visible;
+        }
+
+        private static Border? GetThumbnailPlaceholder(Image image)
+            => Microsoft.UI.Xaml.Media.VisualTreeHelper.GetParent(image) is Grid parent
+                ? parent.Children.OfType<Border>().FirstOrDefault()
+                : null;
+
         public static readonly List<ModPreset> SupportedMods = new List<ModPreset>
         {
             new ModPreset
@@ -137,7 +174,6 @@ namespace AmongUsModManager.Pages
                 ThumbnailUrl = "https://raw.githubusercontent.com/yukieiji/ExtremeRoles/master/Design/ExtremeRolesIcon.png",
                 DarkBackground = false
             },
-            /*
             new ModPreset
             {
                 Name = "The Other Roles",
@@ -146,7 +182,7 @@ namespace AmongUsModManager.Pages
                 Owner = "TheOtherRolesAU", Repository = "TheOtherRoles",
                 ThumbnailUrl = "https://raw.githubusercontent.com/TheOtherRolesAU/TheOtherRoles/main/TheOtherRoles/Resources/logo.png",
                 DarkBackground = true
-            },*/
+            },
             new ModPreset
             {
                 Name = "Town Of Us Mira",
@@ -559,9 +595,20 @@ namespace AmongUsModManager.Pages
         private async void StartInstall_Click(object sender, RoutedEventArgs e)
         {
             var config = ConfigService.Load();
-            if (string.IsNullOrEmpty(config?.GameInstallPath) || string.IsNullOrEmpty(config?.ModDataPath))
+            if (string.IsNullOrEmpty(config?.ModDataPath))
             {
                 await ShowError("設定画面でインストールパスを設定してください。");
+                return;
+            }
+
+            string gameSourcePath;
+            try
+            {
+                gameSourcePath = ResolveGameSourcePath(config);
+            }
+            catch (InvalidOperationException ex)
+            {
+                await ShowError(ex.Message);
                 return;
             }
 
@@ -575,6 +622,7 @@ namespace AmongUsModManager.Pages
             _ = _installProgressDialog.ShowAsync();
 
             LogService.Info("ModInstallPage", $"インストール開始: {_selectedMod?.Name} {release.tag_name}");
+            LogService.Info("ModInstallPage", $"ゲーム本体コピー元: {gameSourcePath} (platform={GetConfiguredPlatform(config)})");
             try
             {
                 string targetDir = Path.Combine(config.ModDataPath, InstallFolderName.Text);
@@ -583,7 +631,7 @@ namespace AmongUsModManager.Pages
                 GrantUsersFullControl(targetDir);
 
                 ShowStatus("本体をコピー中...");
-                await Task.Run(() => CopyDirectory(config.GameInstallPath, targetDir));
+                await Task.Run(() => CopyDirectory(gameSourcePath, targetDir));
                 SetProgress(20);
 
                 if (_selectedMod?.IsReactor == true)
@@ -609,7 +657,8 @@ namespace AmongUsModManager.Pages
                     GitHubOwner = _selectedMod?.Owner, GitHubRepo = _selectedMod?.Repository,
                     CurrentVersion = release.tag_name,
                     IsAutoUpdateEnabled = !(_selectedMod?.IsReactor ?? false),
-                    LastChecked = DateTime.Now
+                    LastChecked = DateTime.Now,
+                    Platform = GetConfiguredPlatform(config)
                 };
 
                 if (!config.VanillaPaths.Any(v => v.Path == targetDir))
@@ -819,6 +868,17 @@ namespace AmongUsModManager.Pages
             var config = ConfigService.Load();
             if (string.IsNullOrEmpty(config?.ModDataPath)) { await ShowError("設定画面でインストールパスを設定してください。"); return; }
 
+            string? gameSourcePath;
+            try
+            {
+                gameSourcePath = TryResolveGameSourcePath(config);
+            }
+            catch (InvalidOperationException ex)
+            {
+                await ShowError(ex.Message);
+                return;
+            }
+
             EnsureProgressDialog();
             _installProgressDialog!.XamlRoot = this.XamlRoot;
             ShowStatus("準備中...");
@@ -831,10 +891,11 @@ namespace AmongUsModManager.Pages
                 if (Directory.Exists(targetDir)) Directory.Delete(targetDir, true);
                 Directory.CreateDirectory(targetDir);
 
-                if (!string.IsNullOrEmpty(config.GameInstallPath))
+                if (gameSourcePath != null)
                 {
                     ShowStatus("本体をコピー中...");
-                    await Task.Run(() => CopyDirectory(config.GameInstallPath, targetDir));
+                    LogService.Info("ModInstallPage", $"ゲーム本体コピー元: {gameSourcePath} (platform={GetConfiguredPlatform(config)})");
+                    await Task.Run(() => CopyDirectory(gameSourcePath, targetDir));
                 }
                 SetProgress(30);
 
@@ -853,7 +914,8 @@ namespace AmongUsModManager.Pages
                 var newMod = new VanillaPathInfo
                 {
                     Name = folderName, Path = targetDir,
-                    CurrentVersion = "手動インストール", IsAutoUpdateEnabled = false, LastChecked = DateTime.Now
+                    CurrentVersion = "手動インストール", IsAutoUpdateEnabled = false, LastChecked = DateTime.Now,
+                    Platform = GetConfiguredPlatform(config)
                 };
                 if (!config.VanillaPaths.Any(v => v.Path == targetDir)) { config.VanillaPaths.Add(newMod); ConfigService.Save(config); }
 
@@ -897,6 +959,17 @@ namespace AmongUsModManager.Pages
             var config = ConfigService.Load();
             if (string.IsNullOrEmpty(config?.ModDataPath)) { await ShowError("設定画面でインストールパスを設定してください。"); return; }
 
+            string? gameSourcePath;
+            try
+            {
+                gameSourcePath = TryResolveGameSourcePath(config);
+            }
+            catch (InvalidOperationException ex)
+            {
+                await ShowError(ex.Message);
+                return;
+            }
+
             EnsureProgressDialog();
             _installProgressDialog!.XamlRoot = this.XamlRoot;
             ShowStatus("ダウンロード中...");
@@ -915,10 +988,11 @@ namespace AmongUsModManager.Pages
                 if (Directory.Exists(targetDir)) Directory.Delete(targetDir, true);
                 Directory.CreateDirectory(targetDir);
 
-                if (!string.IsNullOrEmpty(config.GameInstallPath))
+                if (gameSourcePath != null)
                 {
                     ShowStatus("本体をコピー中...");
-                    await Task.Run(() => CopyDirectory(config.GameInstallPath, targetDir));
+                    LogService.Info("ModInstallPage", $"ゲーム本体コピー元: {gameSourcePath} (platform={GetConfiguredPlatform(config)})");
+                    await Task.Run(() => CopyDirectory(gameSourcePath, targetDir));
                 }
                 SetProgress(60);
 
@@ -938,7 +1012,8 @@ namespace AmongUsModManager.Pages
                 var newMod = new VanillaPathInfo
                 {
                     Name = folderName, Path = targetDir,
-                    CurrentVersion = "手動インストール", IsAutoUpdateEnabled = false, LastChecked = DateTime.Now
+                    CurrentVersion = "手動インストール", IsAutoUpdateEnabled = false, LastChecked = DateTime.Now,
+                    Platform = GetConfiguredPlatform(config)
                 };
                 if (!config.VanillaPaths.Any(v => v.Path == targetDir)) { config.VanillaPaths.Add(newMod); ConfigService.Save(config); }
 
@@ -1010,6 +1085,81 @@ namespace AmongUsModManager.Pages
         {
             LogService.Warn("ModInstallPage", $"エラーダイアログ表示: {msg}");
             await new ContentDialog { Title = "エラー", Content = msg, CloseButtonText = "OK", XamlRoot = this.XamlRoot }.ShowAsync();
+        }
+
+        private static string GetConfiguredPlatform(AppConfig config)
+            => !string.IsNullOrWhiteSpace(config.MainPlatform) ? config.MainPlatform : config.Platform;
+
+        private static string ResolveGameSourcePath(AppConfig config)
+            => TryResolveGameSourcePath(config)
+                ?? throw new InvalidOperationException(
+                    "選択中のプラットフォームのゲーム本体が見つかりません。設定でゲームフォルダーとプラットフォームを確認してください。");
+
+        private static string? TryResolveGameSourcePath(AppConfig config)
+        {
+            string selectedPlatform = GetConfiguredPlatform(config);
+            var candidates = new List<(string Path, string Platform)>();
+
+            void AddCandidate(string? path)
+            {
+                if (string.IsNullOrWhiteSpace(path)
+                    || candidates.Any(candidate => string.Equals(
+                        candidate.Path, path, StringComparison.OrdinalIgnoreCase))
+                    || !Directory.Exists(path)
+                    || !File.Exists(System.IO.Path.Combine(path, "Among Us.exe"))
+                    || File.Exists(System.IO.Path.Combine(
+                        path, "BepInEx", "core", "BepInEx.Unity.IL2CPP.dll")))
+                    return;
+
+                string platform = config.VanillaPaths?
+                    .FirstOrDefault(item => string.Equals(
+                        item.Path, path, StringComparison.OrdinalIgnoreCase))?.Platform ?? "";
+                if (string.IsNullOrWhiteSpace(platform))
+                    platform = DetectPlatformFromPath(path);
+                candidates.Add((path, platform));
+            }
+
+            AddCandidate(config.GameInstallPath);
+            foreach (var item in config.VanillaPaths ?? new List<VanillaPathInfo>())
+                AddCandidate(item.Path);
+
+            if (candidates.Count == 0)
+                return null;
+
+            if (!string.IsNullOrWhiteSpace(selectedPlatform))
+            {
+                var matchingCandidate = candidates.FirstOrDefault(candidate =>
+                    string.Equals(candidate.Platform, selectedPlatform, StringComparison.OrdinalIgnoreCase));
+                if (!string.IsNullOrEmpty(matchingCandidate.Path))
+                    return matchingCandidate.Path;
+
+                throw new InvalidOperationException(
+                    $"既定プラットフォームは「{selectedPlatform}」ですが、そのプラットフォームの未改造ゲームフォルダーを確認できませんでした。設定画面でゲームフォルダーのプラットフォームを確認してください。別のプラットフォームのファイルはコピーしません。");
+            }
+
+            var configuredPath = candidates.FirstOrDefault(candidate =>
+                string.Equals(candidate.Path, config.GameInstallPath, StringComparison.OrdinalIgnoreCase));
+            if (!string.IsNullOrEmpty(configuredPath.Path))
+                return configuredPath.Path;
+            if (candidates.Count == 1)
+                return candidates[0].Path;
+
+            throw new InvalidOperationException(
+                "ゲームフォルダーが複数あるため、コピー元を特定できません。設定画面で既定プラットフォームを選択してください。");
+        }
+
+        private static string DetectPlatformFromPath(string path)
+        {
+            string normalizedPath = path.Replace('/', '\\');
+            if (normalizedPath.IndexOf("\\steamapps\\common\\", StringComparison.OrdinalIgnoreCase) >= 0)
+                return "Steam";
+            if (normalizedPath.IndexOf("\\WindowsApps\\", StringComparison.OrdinalIgnoreCase) >= 0)
+                return "MSStore";
+            if (normalizedPath.IndexOf("\\Epic Games\\", StringComparison.OrdinalIgnoreCase) >= 0)
+                return "Epic";
+            if (normalizedPath.IndexOf("\\itch\\", StringComparison.OrdinalIgnoreCase) >= 0)
+                return "Itch";
+            return "";
         }
 
         /// <summary>

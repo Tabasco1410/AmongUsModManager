@@ -62,18 +62,17 @@
                             BorderThickness="1">
                         <Grid RowDefinitions="120,Auto">
                             <Grid Grid.Row="0" CornerRadius="10,10,0,0">
-                                <Image x:Name="ModBannerImage"
-                                       Stretch="UniformToFill"
-                                       VerticalAlignment="Center"
-                                       HorizontalAlignment="Center"/>
                                 <Border x:Name="PlaceholderBg"
-                                        Background="{ThemeResource SystemControlBackgroundChromeMediumLowBrush}"
-                                        Visibility="{x:Bind GitHubRepo, Converter={StaticResource StringToVisibilityConverter},
-                                                     ConverterParameter=invert, Mode=OneWay, FallbackValue=Visible}">
+                                        Background="{ThemeResource SystemControlBackgroundChromeMediumLowBrush}">
                                     <FontIcon Glyph="&#xE7FC;" FontSize="40"
                                               Foreground="{ThemeResource TextFillColorTertiaryBrush}"
                                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                 </Border>
+                                <Image x:Name="ModBannerImage"
+                                       Loaded="ModBannerImage_Loaded"
+                                       Stretch="UniformToFill"
+                                       VerticalAlignment="Center"
+                                       HorizontalAlignment="Center"/>
                                 <Border Background="#66000000" CornerRadius="10,10,0,0"
                                         Visibility="{x:Bind GitHubRepo, Converter={StaticResource StringToVisibilityConverter}, Mode=OneWay, FallbackValue=Collapsed}"/>
                                 <StackPanel Orientation="Horizontal" Spacing="4"
@@ -96,6 +95,25 @@
                                 <TextBlock Text="{x:Bind CurrentVersion, Mode=OneWay}"
                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                            FontSize="11"/>
+                                <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,4,0,0"
+                                            VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding [Library_Platform], Source={StaticResource Strings}}"
+                                               FontSize="11"
+                                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                               VerticalAlignment="Center"/>
+                                    <ComboBox MinWidth="110" Height="32"
+                                              SelectedValue="{x:Bind Platform, Mode=TwoWay}"
+                                              SelectedValuePath="Tag"
+                                              SelectionChanged="LibraryPlatform_SelectionChanged"
+                                              Tag="{x:Bind}">
+                                        <ComboBoxItem Content="---" Tag=""/>
+                                        <ComboBoxItem Content="Steam" Tag="Steam"/>
+                                        <ComboBoxItem Content="Epic Games" Tag="Epic"/>
+                                        <ComboBoxItem Content="MS Store" Tag="MSStore"/>
+                                        <ComboBoxItem Content="itch.io" Tag="Itch"/>
+                                        <ComboBoxItem Content="手動" Tag="Manual"/>
+                                    </ComboBox>
+                                </StackPanel>
                                 <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,6,0,0">
                                     <Button Content="{Binding [Library_OpenFolderBtn], Source={StaticResource Strings}}"
                                             Click="OpenFolder_Click"
