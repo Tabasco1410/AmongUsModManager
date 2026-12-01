@@ -297,6 +297,10 @@ namespace AmongUsModManager.Models.Services
             if (string.IsNullOrEmpty(accessToken))
                 return LaunchResult.Fail("Epic トークンの取得に失敗しました。\n再ログインしてください。");
 
+            var session = LoadSession();
+            if (session == null || string.IsNullOrWhiteSpace(session.AccountId))
+                return LaunchResult.Fail("EpicアカウントIDを取得できませんでした。\nEpicアカウントに再ログインしてください。");
+
             string? exchangeCode = await GetGameTokenAsync(accessToken);
             if (string.IsNullOrEmpty(exchangeCode))
                 return LaunchResult.Fail("exchange_code の取得に失敗しました。\n再ログインしてください。");
@@ -304,8 +308,6 @@ namespace AmongUsModManager.Models.Services
             LogService.Info("EpicLoginService", $"Epic 起動: {exePath}");
             try
             {
-                var session2 = LoadSession()!;
-
                 // BepInEx/Doorstop パス
                 string bepinexDll  = Path.Combine(workDir, "BepInEx", "core", "BepInEx.Unity.IL2CPP.dll");
                 string dotnetDir   = Path.Combine(workDir, "dotnet");
@@ -321,8 +323,8 @@ namespace AmongUsModManager.Models.Services
                     "-AUTH_TYPE=exchangecode",
                     $"-epicapp={EpicAppId}",
                     "-epicenv=Prod",
-                    BuildArg("-epicusername=", session2.DisplayName ?? ""),
-                    $"-epicuserid={session2.AccountId}",
+                    BuildArg("-epicusername=", session.DisplayName ?? ""),
+                    $"-epicuserid={session.AccountId}",
                     "-epiclocale=ja"
                 };
 
@@ -347,7 +349,7 @@ namespace AmongUsModManager.Models.Services
                 }
 
                 string arguments = string.Join(" ", argParts);
-                LogService.Info("EpicLoginService", $"起動コマンドライン引数: {arguments}");
+                LogService.Info("EpicLoginService", $"Epic 認証付きで起動: {exePath}");
 
                 var psi = new ProcessStartInfo(exePath)
                 {
@@ -357,7 +359,9 @@ namespace AmongUsModManager.Models.Services
                 };
 
                 var proc = Process.Start(psi);
-                return LaunchResult.Ok(proc);
+                return proc == null
+                    ? LaunchResult.Fail("Among Usのプロセスを起動できませんでした。")
+                    : LaunchResult.Ok(proc);
             }
             catch (Exception ex)
             {
@@ -389,23 +393,6 @@ namespace AmongUsModManager.Models.Services
             config.EpicDisplayName = "";
             ConfigService.Save(config);
             LogService.Info("EpicLoginService", "Epicアカウントをログアウトしました");
-        }
-
-        // ─── Launcher 操作 ────────────────────────────────────────────────
-        public static bool IsLauncherRunning()
-            => Process.GetProcessesByName("EpicGamesLauncher").Length > 0;
-
-        public static void LaunchEpicLauncher()
-        {
-            try { Process.Start(new ProcessStartInfo("com.epicgames.launcher://") { UseShellExecute = true }); }
-            catch (Exception ex) { LogService.Error("EpicLoginService", "Launcher起動失敗", ex); }
-        }
-
-        public static void LaunchGameViaLauncher()
-        {
-            string launchUri = $"com.epicgames.launcher://apps/{EpicAppId}?action=launch&silent=true";
-            LogService.Info("EpicLoginService", $"Epic Games Launcher経由で起動: {launchUri}");
-            Process.Start(new ProcessStartInfo(launchUri) { UseShellExecute = true });
         }
 
         // ─── ゲームトークン取得 ───────────────────────────────────────────

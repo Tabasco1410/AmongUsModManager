@@ -1,12 +1,10 @@
 ﻿using System;
-using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.Web.WebView2.Core;
 using AmongUsModManager.Models.Services;
-
 
 namespace AmongUsModManager
 {
@@ -27,19 +25,20 @@ namespace AmongUsModManager
               } catch (_) {}
             })();
             """;
+
         private readonly Action<EpicLoginResult> _onComplete;
-        private int _handled   = 0;
-        private int _completed = 0;
+        private int _handled;
+        private int _completed;
 
         public EpicLoginWindow(Action<EpicLoginResult> onComplete)
         {
-            this.InitializeComponent();
+            InitializeComponent();
             _onComplete = onComplete;
-
-            this.Title  = "Login to Epic Games";
-            this.Closed += EpicLoginWindow_Closed;
+            Title = "Login to Epic Games";
+            Closed += EpicLoginWindow_Closed;
             _ = InitializeWebViewAsync();
         }
+
         private async Task InitializeWebViewAsync()
         {
             try
@@ -54,6 +53,7 @@ namespace AmongUsModManager
                 CompleteOnce(EpicLoginResult.Fail($"WebView2 の初期化に失敗しました: {ex.Message}"));
             }
         }
+
         private void LoginWebView_NavigationStarting(
             WebView2 sender,
             Microsoft.Web.WebView2.Core.CoreWebView2NavigationStartingEventArgs e)
@@ -61,6 +61,7 @@ namespace AmongUsModManager
             if (!Uri.TryCreate(e.Uri, UriKind.Absolute, out var uri)) return;
             LogService.Info("EpicLoginWindow", $"NavigationStarting: {uri.Host}{uri.AbsolutePath}");
         }
+
         private async void LoginWebView_NavigationCompleted(
             WebView2 sender,
             Microsoft.Web.WebView2.Core.CoreWebView2NavigationCompletedEventArgs e)
@@ -68,34 +69,31 @@ namespace AmongUsModManager
             if (LoadingOverlay.Visibility == Visibility.Visible)
             {
                 LoadingOverlay.Visibility = Visibility.Collapsed;
-                LoginWebView.Visibility   = Visibility.Visible;
+                LoginWebView.Visibility = Visibility.Visible;
             }
 
             if (!e.IsSuccess) return;
-
             if (!Uri.TryCreate(LoginWebView.Source?.ToString(), UriKind.Absolute, out var uri)) return;
-            if (uri.AbsolutePath == EpicRedirectPath)
+            if (uri.AbsolutePath != EpicRedirectPath) return;
+
+            LogService.Info("EpicLoginWindow", "リダイレクトページ到達。authorizationCodeを抽出");
+            try
             {
-                LogService.Info("EpicLoginWindow", "リダイレクトページ到達。authorizationCodeを抽出");
-                try
-                {
-                    await LoginWebView.CoreWebView2.ExecuteScriptAsync(ExtractCodeJs);
-                }
-                catch (Exception ex)
-                {
-                    LogService.Warn("EpicLoginWindow", $"JS 実行失敗: {ex.Message}");
-                }
+                await LoginWebView.CoreWebView2.ExecuteScriptAsync(ExtractCodeJs);
+            }
+            catch (Exception ex)
+            {
+                LogService.Warn("EpicLoginWindow", $"JS 実行失敗: {ex.Message}");
             }
         }
+
         private async void CoreWebView2_WebMessageReceived(
             CoreWebView2 sender,
             CoreWebView2WebMessageReceivedEventArgs e)
         {
             if (Interlocked.Exchange(ref _handled, 1) != 0) return;
 
-            string rawCode = e.TryGetWebMessageAsString();
-            string code = rawCode.Trim().Replace("\"", "");
-
+            string code = e.TryGetWebMessageAsString().Trim().Replace("\"", "");
             if (string.IsNullOrEmpty(code))
             {
                 CompleteOnce(EpicLoginResult.Fail("authorizationCode の取得に失敗しました。"));
@@ -108,10 +106,10 @@ namespace AmongUsModManager
             CompleteOnce(result);
             DispatcherQueue.TryEnqueue(Close);
         }
+
         private void EpicLoginWindow_Closed(object sender, WindowEventArgs args)
-        {
-            CompleteOnce(EpicLoginResult.Fail("キャンセルされました。"));
-        }
+            => CompleteOnce(EpicLoginResult.Fail("キャンセルされました。"));
+
         private void CompleteOnce(EpicLoginResult result)
         {
             if (Interlocked.Exchange(ref _completed, 1) != 0) return;
