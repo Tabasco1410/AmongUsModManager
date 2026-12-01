@@ -1,0 +1,8 @@
+- `category`: `info`（一般・既定）、`update`（更新）、`important`（重要）、`warning`（警告）、`maintenance`（メンテナンス）。アイコンと緊急セクションの分類に使われます。
+- `status`: `in_progress`（対応中）、`investigating`（調査中）、`resolved`（対応済み）。詳細画面の状態バッジに使われます。未対応の値はバッジ表示されません。
+- `isImportant`: `true` ならカテゴリに関係なく緊急扱いになります。
+- `priority`: 数値が大きいほど上に表示されます。優先度が同じ場合は緊急扱いの項目が先です。
+- `id`: お知らせの識別子。重複しない値にします。
+- `date`: 日時。ISO 8601形式を使います。
+- `content` / `contentFile`: 本文をJSON内に書くか、Markdownファイルから読み込むかの指定です。`contentFile` がある場合、そちらが使われます。
+- `images`: 本文と一緒に表示する画像のURL一覧です。
