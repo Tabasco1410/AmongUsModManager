@@ -7,17 +7,64 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     mc:Ignorable="d">
 
-    <ScrollViewer VerticalScrollBarVisibility="Auto"
+    <ScrollViewer x:Name="AccountScrollViewer"
+                  VerticalScrollBarVisibility="Auto"
+                  HorizontalScrollBarVisibility="Disabled"
+                  HorizontalScrollMode="Disabled"
                   HorizontalContentAlignment="Stretch">
+        <Grid Width="{Binding ViewportWidth, ElementName=AccountScrollViewer}">
         <StackPanel Spacing="16" Margin="28,20,28,32"
-                    MaxWidth="1100" HorizontalAlignment="Stretch">
+                    MaxWidth="1100" HorizontalAlignment="Left">
 
             <TextBlock x:Name="AccountPageTitle" FontSize="26" FontWeight="SemiBold"/>
             <TextBlock x:Name="AccountPageSubtitle"
                        FontSize="13" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                        Margin="0,-8,0,0"/>
+            <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                    BorderThickness="1" CornerRadius="8" Padding="24,18">
+                <StackPanel Spacing="12">
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <FontIcon Glyph="&#xE83B;" FontSize="24"
+                                  Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                                  VerticalAlignment="Center"/>
+                        <StackPanel>
+                            <TextBlock Text="Epic Games" FontSize="16" FontWeight="SemiBold"/>
+                            <TextBlock x:Name="EpicDescription" FontSize="12" TextWrapping="Wrap"
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                        </StackPanel>
+                    </StackPanel>
+                    <Border x:Name="EpicStatusBadge"
+                            Background="{ThemeResource SystemFillColorNeutralBackgroundBrush}"
+                            CornerRadius="6" Padding="12,8">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <FontIcon x:Name="EpicStatusIcon" Glyph="&#xE783;" FontSize="16"
+                                      VerticalAlignment="Center"/>
+                            <TextBlock x:Name="EpicStatusText" FontSize="13" VerticalAlignment="Center"
+                                       Foreground="{ThemeResource TextFillColorPrimaryBrush}"/>
+                        </StackPanel>
+                    </Border>
+                    <Border x:Name="EpicProfilePanel" Visibility="Collapsed"
+                            Background="{ThemeResource LayerFillColorDefaultBrush}"
+                            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                            BorderThickness="1" CornerRadius="6" Padding="14,12">
+                        <StackPanel Spacing="6">
+                            <TextBlock x:Name="EpicDisplayNameText" FontSize="15" FontWeight="SemiBold"/>
+                            <TextBlock x:Name="EpicAccountIdText" FontSize="12" FontFamily="Consolas"
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                        </StackPanel>
+                    </Border>
+                    <StackPanel x:Name="EpicLoginPanel" Spacing="8">
+                        <TextBlock x:Name="EpicLoginStatusText" FontSize="12" TextWrapping="Wrap"
+                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                        <Button x:Name="EpicLoginBtn" Style="{StaticResource AccentButtonStyle}"
+                                Click="EpicLogin_Click" Padding="16,8"/>
+                    </StackPanel>
+                    <Button x:Name="EpicLogoutBtn" Visibility="Collapsed"
+                            Click="EpicLogout_Click" Padding="14,7"/>
+                </StackPanel>
+            </Border>
 
-            
             <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
                     BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
                     BorderThickness="1" CornerRadius="8" Padding="24,18">
@@ -42,7 +89,8 @@
                                       VerticalAlignment="Center"/>
                             <TextBlock x:Name="GitHubStatusText"
                                        Text="未接続（レートリミット：60回/時間）"
-                                       FontSize="13" VerticalAlignment="Center"/>
+                                       FontSize="13" VerticalAlignment="Center"
+                                       Foreground="{ThemeResource TextFillColorPrimaryBrush}"/>
                         </StackPanel>
                     </Border>
 
@@ -162,203 +210,6 @@
             </Border>
 
             
-            <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                    BorderThickness="1" CornerRadius="8" Padding="24,18">
-                <StackPanel Spacing="14">
-                    <StackPanel Orientation="Horizontal" Spacing="12">
-                        <FontIcon Glyph="&#xE7FC;" FontSize="24"
-                                  Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
-                                  VerticalAlignment="Center"/>
-                        <StackPanel>
-                            <TextBlock Text="Steam" FontSize="16" FontWeight="SemiBold"/>
-                            <TextBlock Text="Steamアカウントと連携します。APIキー不要でブラウザからログインできます。"
-                                       FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                       TextWrapping="Wrap"/>
-                        </StackPanel>
-                    </StackPanel>
-
-                    
-                    <Border x:Name="SteamStatusBadge"
-                            Background="{ThemeResource SystemFillColorNeutralBackgroundBrush}"
-                            CornerRadius="6" Padding="12,8">
-                        <StackPanel Orientation="Horizontal" Spacing="8">
-                            <FontIcon x:Name="SteamStatusIcon" Glyph="&#xE783;" FontSize="16"
-                                      VerticalAlignment="Center"/>
-                            <TextBlock x:Name="SteamStatusText" Text="未接続"
-                                       FontSize="13" VerticalAlignment="Center"/>
-                        </StackPanel>
-                    </Border>
-
-                    
-                    <Border x:Name="SteamProfilePanel" Visibility="Collapsed"
-                            Background="{ThemeResource LayerFillColorDefaultBrush}"
-                            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                            BorderThickness="1" CornerRadius="6" Padding="14,12">
-                        <StackPanel Spacing="6">
-                            <TextBlock x:Name="SteamUserNameText" FontSize="15" FontWeight="SemiBold"/>
-                            <TextBlock x:Name="SteamIdText" FontSize="12" FontFamily="Consolas"
-                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-                            <HyperlinkButton x:Name="SteamProfileLink"
-                                             Content="Steam プロフィールを開く"
-                                             FontSize="12" Padding="0"/>
-                        </StackPanel>
-                    </Border>
-
-                    
-                    <StackPanel x:Name="SteamLoginPanel" Spacing="12">
-                        <Border Background="{ThemeResource LayerFillColorDefaultBrush}"
-                                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                                BorderThickness="1" CornerRadius="6" Padding="16,14">
-                            <StackPanel Spacing="10">
-                                <StackPanel Orientation="Horizontal" Spacing="8">
-                                    <FontIcon Glyph="&#xE72E;" FontSize="14"
-                                              Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
-                                              VerticalAlignment="Center"/>
-                                    <TextBlock Text="ブラウザでログイン（おすすめ）"
-                                               FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                                    <Border Background="{ThemeResource AccentFillColorDefaultBrush}"
-                                            CornerRadius="4" Padding="6,2">
-                                        <TextBlock Text="APIキー不要" FontSize="11" Foreground="White"/>
-                                    </Border>
-                                </StackPanel>
-                                <TextBlock FontSize="12" TextWrapping="Wrap"
-                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                           Text="ボタンを押すとブラウザでSteamのログインページが開きます。ログインするとアプリに自動で戻ります。"/>
-
-                                
-                                <StackPanel x:Name="SteamWaitingPanel" Visibility="Collapsed"
-                                            Orientation="Horizontal" Spacing="8">
-                                    <ProgressRing x:Name="SteamProgress"
-                                                  IsActive="True" Width="16" Height="16"
-                                                  VerticalAlignment="Center"/>
-                                    <TextBlock Text="ブラウザでのログインを待っています..."
-                                               FontSize="12"
-                                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                               VerticalAlignment="Center"/>
-                                </StackPanel>
-
-                                <StackPanel Orientation="Horizontal" Spacing="8">
-                                    <Button x:Name="SteamLoginBtn"
-                                            Style="{StaticResource AccentButtonStyle}"
-                                            Click="SteamLogin_Click" Padding="16,8"/>
-                                    <Button x:Name="SteamCancelBtn"
-                                            Visibility="Collapsed"
-                                            Click="SteamCancel_Click" Padding="16,8"/>
-                                </StackPanel>
-                            </StackPanel>
-                        </Border>
-                    </StackPanel>
-
-                    
-                    <Button x:Name="SteamDisconnectBtn"
-                            Visibility="Collapsed"
-                            Click="SteamDisconnect_Click" Padding="14,7"/>
-                </StackPanel>
-            </Border>
-
-            
-            <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                    BorderThickness="1" CornerRadius="8" Padding="24,18">
-                <StackPanel Spacing="14">
-
-                    
-                    <StackPanel Orientation="Horizontal" Spacing="12">
-                        <FontIcon Glyph="&#xE83B;" FontSize="24"
-                                  Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
-                                  VerticalAlignment="Center"/>
-                        <StackPanel>
-                            <TextBlock Text="Epic Games" FontSize="16" FontWeight="SemiBold"/>
-                            <TextBlock FontSize="12" TextWrapping="Wrap"
-                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                       Text="Epic版プレイヤー向け。ランチャーにログインすると、Epic Games Launcher なしでもオンライン機能が使えます。"/>
-                        </StackPanel>
-                    </StackPanel>
-
-                    
-                    <Border x:Name="EpicStatusBadge"
-                            Background="{ThemeResource SystemFillColorNeutralBackgroundBrush}"
-                            CornerRadius="6" Padding="12,8">
-                        <StackPanel Orientation="Horizontal" Spacing="8">
-                            <FontIcon x:Name="EpicStatusIcon" Glyph="&#xE783;" FontSize="16"
-                                      VerticalAlignment="Center"/>
-                            <TextBlock x:Name="EpicStatusText" Text="確認中..."
-                                       FontSize="13" VerticalAlignment="Center"/>
-                        </StackPanel>
-                    </Border>
-
-                    
-                    <InfoBar x:Name="EpicNotApplicableBar" IsOpen="False" IsClosable="False"
-                             Severity="Informational"/>
-
-                    
-                    <Border x:Name="EpicProfilePanel" Visibility="Collapsed"
-                            Background="{ThemeResource LayerFillColorDefaultBrush}"
-                            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                            BorderThickness="1" CornerRadius="6" Padding="14,12">
-                        <StackPanel Spacing="6">
-                            <TextBlock x:Name="EpicDisplayNameText"
-                                       FontSize="15" FontWeight="SemiBold"/>
-                            <TextBlock x:Name="EpicAccountIdText"
-                                       FontSize="12" FontFamily="Consolas"
-                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-                            <TextBlock FontSize="11" TextWrapping="Wrap"
-                                       Foreground="{ThemeResource TextFillColorTertiaryBrush}"
-                                       Text="✅ Epic Games Launcher なしでもゲームを直接起動できます。"/>
-                        </StackPanel>
-                    </Border>
-
-                    
-                    <StackPanel x:Name="EpicLoginPanel" Spacing="12">
-                        <Border Background="{ThemeResource LayerFillColorDefaultBrush}"
-                                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                                BorderThickness="1" CornerRadius="6" Padding="16,14">
-                            <StackPanel Spacing="10">
-                                <StackPanel Orientation="Horizontal" Spacing="8">
-                                    <FontIcon Glyph="&#xE72E;" FontSize="14"
-                                              Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
-                                              VerticalAlignment="Center"/>
-                                    <TextBlock Text="ウィンドウでログイン"
-                                               FontSize="13" FontWeight="SemiBold"
-                                               VerticalAlignment="Center"/>
-                                    <Border Background="{ThemeResource AccentFillColorDefaultBrush}"
-                                            CornerRadius="4" Padding="6,2">
-                                        <TextBlock Text="EpicLauncher不要" FontSize="11" Foreground="White"/>
-                                    </Border>
-                                </StackPanel>
-                                <TextBlock FontSize="12" TextWrapping="Wrap"
-                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                           Text="ボタンを押すとログインウィンドウが開きます。Epic アカウントでサインインすると自動的に認証が完了します。ログイン後、ランチャーなしで Among Us を直接起動できるようになります。"/>
-
-                                <!-- ログイン中ステータス -->
-                                <StackPanel x:Name="EpicLoginProgressPanel"
-                                            Orientation="Horizontal" Spacing="8"
-                                            Visibility="Collapsed">
-                                    <ProgressRing IsActive="True" Width="16" Height="16"
-                                                  VerticalAlignment="Center"/>
-                                    <TextBlock x:Name="EpicLoginStatusText"
-                                               Text="ログインウィンドウが開いています..."
-                                               FontSize="12"
-                                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                               VerticalAlignment="Center"/>
-                                </StackPanel>
-
-                                <Button x:Name="EpicLoginBtn"
-                                        Style="{StaticResource AccentButtonStyle}"
-                                        Click="EpicLogin_Click" Padding="16,8"/>
-                            </StackPanel>
-                        </Border>
-                    </StackPanel>
-
-                    
-                    <Button x:Name="EpicLogoutBtn"
-                            Visibility="Collapsed"
-                            Click="EpicLogout_Click" Padding="14,7"/>
-
-                </StackPanel>
-            </Border>
-
             
             <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
                     BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
@@ -392,5 +243,6 @@
             </Border>
 
         </StackPanel>
+        </Grid>
     </ScrollViewer>
 </Page>

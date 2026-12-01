@@ -47,15 +47,18 @@
         </StackPanel>
 
         <Grid Grid.Row="2">
-            <ScrollViewer VerticalScrollBarVisibility="Auto"
+            <ScrollViewer x:Name="SettingsScrollViewer"
+                          VerticalScrollBarVisibility="Auto"
                           HorizontalScrollBarVisibility="Disabled"
+                          HorizontalScrollMode="Disabled"
                           HorizontalContentAlignment="Stretch"
-                          Padding="24,8,24,32">
-                <StackPanel Spacing="16" MaxWidth="1200" HorizontalAlignment="Stretch">
+                          Padding="0">
+                <Grid Width="{Binding ViewportWidth, ElementName=SettingsScrollViewer}">
+                <StackPanel Spacing="16" Margin="24,8,24,32" HorizontalAlignment="Stretch">
 
-                <!-- 外観 -->
+                <!-- 表示と言語 -->
                 <StackPanel Spacing="12">
-                    <StackPanel Spacing="12" MaxWidth="1200" HorizontalAlignment="Stretch">
+                    <StackPanel Spacing="12" HorizontalAlignment="Stretch">
 
                         <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
                                 BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
@@ -67,12 +70,8 @@
                                 </StackPanel>
 
                                 <TextBlock x:Name="ThemeLabel" FontSize="12" FontWeight="SemiBold"/>
-                                <StackPanel Spacing="6">
-                                    <RadioButton x:Name="ThemeDefaultRadio" GroupName="Theme" Checked="Theme_Checked"/>
-                                    <RadioButton x:Name="ThemeDarkRadio"    GroupName="Theme" Checked="Theme_Checked"/>
-                                    <RadioButton x:Name="ThemeLightRadio"   GroupName="Theme" Checked="Theme_Checked"/>
-                                </StackPanel>
-
+                                <ToggleSwitch x:Name="DarkModeToggle"
+                                              Toggled="DarkModeToggle_Toggled"/>
                                 <TextBlock x:Name="LanguageSectionLabel" FontSize="12" FontWeight="SemiBold" Margin="0,8,0,0"/>
                                 <ComboBox x:Name="LanguageComboBox" MinWidth="220"
                                           SelectionChanged="LanguageComboBox_SelectionChanged"/>
@@ -89,7 +88,7 @@
 
                 <!-- ゲームフォルダとプラットフォーム -->
                 <StackPanel Spacing="12">
-                    <StackPanel Spacing="12" MaxWidth="1200" HorizontalAlignment="Stretch">
+                    <StackPanel Spacing="12" HorizontalAlignment="Stretch">
 
                         <!-- ゲームフォルダ -->
                         <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
@@ -103,42 +102,27 @@
                                 <TextBlock x:Name="GameFolderSectionDesc"
                                            FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap"/>
 
-                                <Grid RowDefinitions="Auto, Auto" RowSpacing="8" Margin="0,4,0,0">
-                                    <TextBlock VerticalAlignment="Center" FontSize="12"
-                                               Foreground="{ThemeResource TextFillColorSecondaryBrush}">
-                                        <Run x:Name="SelectedFolderCountText" Text="0"/>
-                                        <Run x:Name="SelectedFolderCountLabel"/>
-                                    </TextBlock>
-                                    <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="8"
-                                                HorizontalAlignment="Right">
-                                        <TextBlock x:Name="BulkChangeLabel" VerticalAlignment="Center"
-                                                   FontSize="12" TextWrapping="Wrap" MaxWidth="180"
-                                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-                                        <ComboBox x:Name="BulkPlatformSelector" Width="180" MaxWidth="180"
-                                                  SelectionChanged="BulkPlatformSelector_Changed">
-                                            <ComboBoxItem x:Name="PlatformSelectPlaceholder" Tag="" IsSelected="True"/>
-                                            <ComboBoxItem Content="Steam" Tag="Steam"/>
-                                            <ComboBoxItem Content="Epic Games" Tag="Epic"/>
-                                            <ComboBoxItem Content="Microsoft Store" Tag="MSStore"/>
-                                            <ComboBoxItem Content="itch.io" Tag="Itch"/>
-                                            <ComboBoxItem x:Name="ManualPlatformItem" Tag="Manual"/>
-                                        </ComboBox>
-                                    </StackPanel>
-                                </Grid>
-
                                 <ListView x:Name="VanillaPathListView" ItemsSource="{x:Bind VanillaPaths}"
-                                          SelectionMode="Multiple" BorderThickness="1"
+                                          SelectionMode="None" BorderThickness="1"
                                           BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" CornerRadius="6"
-                                          SelectionChanged="VanillaPathListView_SelectionChanged"
                                           Margin="0,4,0,0">
                                     <ListView.ItemContainerStyle>
                                         <Style TargetType="ListViewItem" BasedOn="{StaticResource CustomListViewItemStyle}"/>
                                     </ListView.ItemContainerStyle>
                                     <ListView.ItemTemplate>
                                         <DataTemplate x:DataType="models:VanillaPathInfo">
-                                            <Grid ColumnDefinitions="Auto, Auto, Auto, *, Auto"
-                                                  Padding="8" ColumnSpacing="10" VerticalAlignment="Center">
-                                                <ComboBox Grid.Column="0" MinWidth="130"
+                                            <Grid ColumnDefinitions="*, Auto" RowDefinitions="Auto, Auto, Auto"
+                                                  Padding="8" ColumnSpacing="8" RowSpacing="6">
+                                                <TextBox Grid.Row="0" Grid.Column="0"
+                                                         Text="{x:Bind Name, Mode=TwoWay}"
+                                                         MinWidth="0" VerticalAlignment="Center"
+                                                         TextChanged="PathName_TextChanged"
+                                                         PlaceholderText="{Binding [Settings_NamePlaceholder], Source={StaticResource Strings}}"/>
+                                                <Button Grid.Row="0" Grid.Column="1"
+                                                        Content="{Binding [Settings_Delete], Source={StaticResource Strings}}"
+                                                        Click="RemovePath_Click" VerticalAlignment="Center"
+                                                        Padding="8,4"/>
+                                                <ComboBox Grid.Row="1" Grid.Column="0" Width="180"
                                                           SelectedValue="{x:Bind Platform, Mode=TwoWay}"
                                                           SelectedValuePath="Tag"
                                                           SelectionChanged="PlatformComboBox_SelectionChanged"
@@ -150,24 +134,18 @@
                                                     <ComboBoxItem Content="itch.io"      Tag="Itch"/>
                                                     <ComboBoxItem Content="手動"          Tag="Manual"/>
                                                 </ComboBox>
-                                                <TextBox Grid.Column="1"
-                                                         Text="{x:Bind Name, Mode=TwoWay}"
-                                                         Width="130" VerticalAlignment="Center"
-                                                         PlaceholderText="{Binding [Settings_NamePlaceholder], Source={StaticResource Strings}}"/>
-                                                <TextBlock Grid.Column="2"
+                                                <TextBlock Grid.Row="1" Grid.Column="1"
                                                            Text="{x:Bind CurrentVersion}"
                                                            FontSize="11"
                                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                                           VerticalAlignment="Center" Padding="4,0"/>
-                                                <TextBlock Grid.Column="3"
+                                                           VerticalAlignment="Center" Padding="4,0"
+                                                           TextTrimming="CharacterEllipsis"/>
+                                                <TextBlock Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="2"
                                                            Text="{x:Bind Path}"
                                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                                            VerticalAlignment="Center"
-                                                           TextTrimming="CharacterEllipsis" FontSize="12"/>
-                                                <Button Grid.Column="4"
-                                                        Content="{Binding [Settings_Delete], Source={StaticResource Strings}}"
-                                                        Click="RemovePath_Click" VerticalAlignment="Center"
-                                                        Padding="8,4"/>
+                                                           TextTrimming="CharacterEllipsis" FontSize="12"
+                                                           ToolTipService.ToolTip="{x:Bind Path}"/>
                                             </Grid>
                                         </DataTemplate>
                                     </ListView.ItemTemplate>
@@ -177,7 +155,7 @@
                                     <StackPanel Spacing="10" Padding="0,8,0,4">
                                         <TextBlock x:Name="AutoDetectDesc" FontSize="12"
                                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-                                        <Grid ColumnDefinitions="*, Auto" MaxWidth="1200" HorizontalAlignment="Stretch">
+                                        <Grid ColumnDefinitions="*, Auto" HorizontalAlignment="Stretch">
                                             <TextBox x:Name="ScanTargetTextBox" IsReadOnly="True" VerticalAlignment="Center"/>
                                             <Button x:Name="SelectScanTargetBtn" Grid.Column="1"
                                                     Click="SelectScanTarget_Click" Margin="8,0,0,0"/>
@@ -208,7 +186,7 @@
                             </StackPanel>
                         </Border>
 
-                        <!-- メインプラットフォーム -->
+                        <!-- 既定のプラットフォーム -->
                         <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
                                 BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
                                 BorderThickness="1" CornerRadius="8" Padding="20,16">
@@ -220,19 +198,15 @@
                                 <TextBlock x:Name="MainPlatformSectionDesc"
                                            FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap"/>
 
-                                <StackPanel Orientation="Horizontal" Spacing="10">
-                                    <FontIcon x:Name="MainPlatformIcon" Glyph="&#xE7FC;" FontSize="20"
-                                              Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" VerticalAlignment="Center"/>
-                                    <StackPanel>
-                                        <TextBlock x:Name="CurrentMainPlatformLabel"
-                                                   FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-                                        <TextBlock x:Name="MainPlatformLabel" FontSize="15" FontWeight="SemiBold"/>
-                                    </StackPanel>
-                                </StackPanel>
-                                <StackPanel x:Name="PlatformSwitchPanel" Spacing="8"/>
-                                <TextBlock x:Name="PlatformSwitchHint"
-                                           FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                           Visibility="Collapsed"/>
+                                <ComboBox x:Name="MainPlatformComboBox" Width="240"
+                                          SelectedValuePath="Tag"
+                                          SelectionChanged="MainPlatformComboBox_SelectionChanged">
+                                    <ComboBoxItem Content="{Binding [Settings_SelectPlatform], Source={StaticResource Strings}}" Tag=""/>
+                                    <ComboBoxItem Content="Steam" Tag="Steam"/>
+                                    <ComboBoxItem Content="Epic Games" Tag="Epic"/>
+                                    <ComboBoxItem Content="Microsoft Store" Tag="MSStore"/>
+                                    <ComboBoxItem Content="itch.io" Tag="Itch"/>
+                                </ComboBox>
                             </StackPanel>
                         </Border>
 
@@ -247,7 +221,7 @@
                                 </StackPanel>
                                 <TextBlock x:Name="ModFolderSectionDesc"
                                            FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap"/>
-                                <Grid ColumnDefinitions="*, Auto" MaxWidth="1200" HorizontalAlignment="Stretch">
+                                <Grid ColumnDefinitions="*, Auto" HorizontalAlignment="Stretch">
                                     <TextBox x:Name="ModDataPathTextBox" IsReadOnly="True" VerticalAlignment="Center"/>
                                     <Button x:Name="ChangeModPathBtn" Click="ChangeModPath_Click"
                                             Grid.Column="1" Margin="8,0,0,0"/>
@@ -260,7 +234,7 @@
 
                 <!-- システムと起動設定 -->
                 <StackPanel Spacing="12">
-                    <StackPanel Spacing="12" MaxWidth="1200" HorizontalAlignment="Stretch">
+                    <StackPanel Spacing="12" HorizontalAlignment="Stretch">
 
                         <!-- 起動・常駐 -->
                         <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
@@ -303,19 +277,12 @@
                                         BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
                                         BorderThickness="1" CornerRadius="6" Padding="14,12">
                                     <StackPanel Spacing="10">
-                                        <StackPanel Orientation="Horizontal" Spacing="8">
-                                            <FontIcon x:Name="EpicStatusIcon" Glyph="&#xE7BA;" FontSize="18" VerticalAlignment="Center"/>
-                                            <TextBlock x:Name="EpicStatusText" FontSize="13" TextWrapping="Wrap" VerticalAlignment="Center"/>
-                                        </StackPanel>
-                                        <StackPanel Orientation="Horizontal" Spacing="8">
-                                            <Button x:Name="EpicOpenLauncherBtn" Click="EpicOpenLauncher_Click" Padding="12,6"/>
-                                            <Button x:Name="EpicRecheckBtn" Click="EpicRecheck_Click" Padding="12,6"/>
+                                        <TextBlock x:Name="EpicStatusText" FontSize="13" TextWrapping="Wrap"/>
+                                        <StackPanel Orientation="Horizontal">
+                                            <Button x:Name="EpicAccountBtn" Click="EpicAccount_Click" Padding="12,6"/>
                                         </StackPanel>
                                     </StackPanel>
                                 </Border>
-                                <ToggleSwitch x:Name="EpicLaunchViaLauncherToggle" Toggled="EpicLaunchViaLauncherToggle_Toggled"/>
-                                <TextBlock x:Name="EpicLauncherDesc" FontSize="11" TextWrapping="Wrap"
-                                           Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
                             </StackPanel>
                         </Border>
 
@@ -343,7 +310,7 @@
 
                 <!-- 通知設定 -->
                 <StackPanel Spacing="12">
-                    <StackPanel Spacing="12" MaxWidth="1200" HorizontalAlignment="Stretch">
+                    <StackPanel Spacing="12" HorizontalAlignment="Stretch">
 
                         <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
                                 BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
@@ -369,6 +336,7 @@
                 </StackPanel>
 
                 </StackPanel>
+                </Grid>
             </ScrollViewer>
             </Grid>
 

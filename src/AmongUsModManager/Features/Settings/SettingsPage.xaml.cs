@@ -19,10 +19,13 @@ namespace AmongUsModManager.Pages
         public ObservableCollection<VanillaPathInfo> VanillaPaths { get; } = new ObservableCollection<VanillaPathInfo>();
         public ObservableCollection<string> DetectedPaths { get; } = new ObservableCollection<string>();
 
+        private readonly Dictionary<string, string> _originalPathNames =
+            new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         private string _pendingTag = "";
         private bool _languageComboBoxReady = false;
+        private bool _themeToggleReady = false;
         private bool _hasChanges = false;
-        private bool _bulkSelectorReady = false;
+        private bool _mainPlatformReady = false;
         private int _pendingLanguageId = -1;
         private int _savedLanguageId = -1;
 
@@ -62,10 +65,6 @@ namespace AmongUsModManager.Pages
 
             GameFolderSectionTitle.Text    = LocalizationService.Get("Settings_GameFolder");
             GameFolderSectionDesc.Text     = LocalizationService.Get("Settings_GameFolderDesc");
-            SelectedFolderCountLabel.Text  = LocalizationService.Get("Settings_SelectedCount");
-            BulkChangeLabel.Text           = LocalizationService.Get("Settings_BulkChange");
-            PlatformSelectPlaceholder.Content = LocalizationService.Get("Settings_SelectPlatform");
-            ManualPlatformItem.Content     = LocalizationService.Get("Settings_Manual");
             AutoDetectExpander.Header      = LocalizationService.Get("Settings_AutoDetect");
             AutoDetectDesc.Text            = LocalizationService.Get("Settings_AutoDetectDesc");
             ScanTargetTextBox.PlaceholderText = LocalizationService.Get("Settings_SelectScanFolder");
@@ -76,9 +75,6 @@ namespace AmongUsModManager.Pages
 
             MainPlatformSectionTitle.Text  = LocalizationService.Get("Settings_MainPlatform");
             MainPlatformSectionDesc.Text   = LocalizationService.Get("Settings_MainPlatformDesc");
-            CurrentMainPlatformLabel.Text  = LocalizationService.Get("Settings_CurrentMainPlatform");
-            PlatformSwitchHint.Text        = LocalizationService.Get("Settings_MultipleFoldersHint");
-
             ModFolderSectionTitle.Text     = LocalizationService.Get("Settings_ModFolder");
             ModFolderSectionDesc.Text      = LocalizationService.Get("Settings_ModFolderDesc");
             ChangeModPathBtn.Content       = LocalizationService.Get("Settings_Change");
@@ -92,10 +88,7 @@ namespace AmongUsModManager.Pages
             AlwaysAdminHintText.Text       = LocalizationService.Get("Settings_AlwaysAdminHint");
 
             EpicSectionTitle.Text          = LocalizationService.Get("Settings_EpicSettings");
-            EpicOpenLauncherBtn.Content    = LocalizationService.Get("Settings_OpenEpicLauncher");
-            EpicRecheckBtn.Content         = LocalizationService.Get("Settings_RecheckStatus");
-            EpicLaunchViaLauncherToggle.Header = LocalizationService.Get("Settings_EpicLaunchViaLauncher");
-            EpicLauncherDesc.Text          = LocalizationService.Get("Settings_EpicLauncherDesc");
+            EpicAccountBtn.Content         = LocalizationService.Get("Settings_EpicAccountSettings");
 
             LogSectionTitle.Text           = LocalizationService.Get("Settings_Log");
             LogSectionDesc.Text            = LocalizationService.Get("Settings_LogDesc");
@@ -113,9 +106,7 @@ namespace AmongUsModManager.Pages
 
             AppearanceSectionTitle.Text    = LocalizationService.Get("Settings_Appearance");
             ThemeLabel.Text                = LocalizationService.Get("Settings_Theme");
-            ThemeDefaultRadio.Content      = LocalizationService.Get("Settings_ThemeDefault");
-            ThemeDarkRadio.Content         = LocalizationService.Get("Settings_ThemeDark");
-            ThemeLightRadio.Content        = LocalizationService.Get("Settings_ThemeLight");
+            DarkModeToggle.Header          = LocalizationService.Get("Settings_ThemeDark");
             LanguageSectionLabel.Text      = LocalizationService.Get("Settings_Language");
 
             SaveButton.Content = LocalizationService.Get("Settings_Save");
@@ -174,20 +165,38 @@ namespace AmongUsModManager.Pages
             if (config != null)
             {
                 VanillaPaths.Clear();
+                _originalPathNames.Clear();
+                bool inferredPlatform = false;
                 if (config.VanillaPaths != null)
                 {
                     foreach (var info in config.VanillaPaths)
+                    {
+                        _originalPathNames[info.Path] = info.Name;
+                        string platform = info.Platform ?? "";
+                        if (string.IsNullOrWhiteSpace(platform))
+                        {
+                            platform = DetectPlatformFromPath(info.Path);
+                            inferredPlatform = true;
+                        }
+
                         VanillaPaths.Add(new VanillaPathInfo
                         {
                             Name = info.Name,
                             Path = info.Path,
-                            Platform = info.Platform,
+                            Platform = platform,
                             CurrentVersion = info.CurrentVersion,
                             GitHubOwner = info.GitHubOwner,
                             GitHubRepo = info.GitHubRepo,
                             IsAutoUpdateEnabled = info.IsAutoUpdateEnabled,
                             GitHubLinkDisabled = info.GitHubLinkDisabled
                         });
+                    }
+                }
+
+                if (inferredPlatform)
+                {
+                    config.VanillaPaths = VanillaPaths.ToList();
+                    ConfigService.Save(config);
                 }
                 ModDataPathTextBox.Text = config.ModDataPath ?? string.Empty;
                 StartWithWindowsToggle.IsOn = config.StartWithWindows;
@@ -201,11 +210,13 @@ namespace AmongUsModManager.Pages
                 else
                     LogNewFileRadio.IsChecked = true;
 
-                switch (config.Theme)
+                _themeToggleReady = false;
+                DarkModeToggle.IsOn = config.Theme == "Dark";
+                _themeToggleReady = true;
+                if (config.Theme != "Dark" && config.Theme != "Light")
                 {
-                    case "Dark":  ThemeDarkRadio.IsChecked  = true; break;
-                    case "Light": ThemeLightRadio.IsChecked = true; break;
-                    default:      ThemeDefaultRadio.IsChecked = true; break;
+                    config.Theme = "Light";
+                    ConfigService.Save(config);
                 }
 
                 NotifyModUpdateToggle.IsOn  = config.NotifyModUpdate;
@@ -217,80 +228,43 @@ namespace AmongUsModManager.Pages
                 _pendingLanguageId = config.Language;
                 _savedLanguageId   = config.Language;
 
-                string platformLabel = config.Platform switch
-                {
-                    "Epic"    => "Epic Games",
-                    "Steam"   => "Steam",
-                    "MSStore" => "Microsoft Store",
-                    "Itch"    => "itch.io",
-                    "Manual"  => LocalizationService.Get("Settings_Manual"),
-                    _         => LocalizationService.Get("Settings_NotSet")
-                };
-                CurrentPlatformText.Text = $"{LocalizationService.Get("Settings_CurrentPlatform")} {platformLabel}";
-
-                bool isEpic = config.Platform == "Epic";
+                string currentPlatform = !string.IsNullOrEmpty(config.Platform) ? config.Platform : config.MainPlatform;
+                UpdateCurrentPlatformText(currentPlatform);
+                bool isEpic = currentPlatform == "Epic";
                 EpicSettingsSection.Visibility   = isEpic ? Visibility.Visible : Visibility.Collapsed;
-                EpicLaunchViaLauncherToggle.IsOn = config.EpicLaunchViaLauncher;
 
                 if (isEpic) RefreshEpicStatus();
 
                 AlwaysRunAsAdminToggle.IsOn = config.AlwaysRunAsAdmin;
 
-                _bulkSelectorReady = true;
                 LoadMainPlatformUI(config);
             }
         }
 
-        private void VanillaPathListView_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        private static string DetectPlatformFromPath(string? path)
         {
-            int count = VanillaPathListView.SelectedItems.Count;
-            SelectedFolderCountText.Text = count.ToString();
-            if (count > 0)
-                StatusMessage.Text = $"📋 {count}{LocalizationService.Get("Settings_SelectedCount")}...";
-            else
-                StatusMessage.Text = "";
+            string normalizedPath = (path ?? "").Replace('/', '\\');
+            if (normalizedPath.IndexOf("\\steamapps\\common\\", StringComparison.OrdinalIgnoreCase) >= 0)
+                return "Steam";
+            if (normalizedPath.IndexOf("\\WindowsApps\\", StringComparison.OrdinalIgnoreCase) >= 0)
+                return "MSStore";
+            if (normalizedPath.IndexOf("\\Epic Games\\", StringComparison.OrdinalIgnoreCase) >= 0)
+                return "Epic";
+            return "Manual";
         }
 
-        private void BulkPlatformSelector_Changed(object sender, SelectionChangedEventArgs e)
+        private void UpdateCurrentPlatformText(string platform)
         {
-            if (!_bulkSelectorReady) return;
-            if (sender is not ComboBox cmb) return;
-            string selectedTag = (cmb.SelectedItem as ComboBoxItem)?.Tag?.ToString() ?? "";
-
-            if (string.IsNullOrEmpty(selectedTag)) return;
-
-            int selectedCount = VanillaPathListView.SelectedItems.Count;
-            if (selectedCount == 0)
+            string platformLabel = platform switch
             {
-                StatusMessage.Text = "❌ " + LocalizationService.Get("Settings_SelectPlatform");
-                StatusMessage.Foreground = new Microsoft.UI.Xaml.Media.SolidColorBrush(Windows.UI.Color.FromArgb(255, 192, 0, 0));
-                cmb.SelectedIndex = 0;
-                return;
-            }
-
-            foreach (var item in VanillaPathListView.SelectedItems.OfType<VanillaPathInfo>())
-            {
-                item.Platform = selectedTag;
-            }
-
-            ExecuteSave();
-
-            string platformLabel = selectedTag switch
-            {
-                "Steam" => "Steam",
-                "Epic" => "Epic Games",
+                "Epic"    => "Epic Games",
+                "Steam"   => "Steam",
                 "MSStore" => "Microsoft Store",
-                "Itch" => "itch.io",
-                "Manual" => LocalizationService.Get("Settings_Manual"),
-                _ => selectedTag
+                "Itch"    => "itch.io",
+                "Manual"  => LocalizationService.Get("Settings_Manual"),
+                _         => LocalizationService.Get("Settings_NotSet")
             };
-
-            StatusMessage.Text = $"✅ {selectedCount}{LocalizationService.Get("Settings_SelectedCount")}「{platformLabel}」";
-            StatusMessage.Foreground = new Microsoft.UI.Xaml.Media.SolidColorBrush(Windows.UI.Color.FromArgb(255, 0, 128, 0));
-
-            cmb.SelectedIndex = 0;
-            VanillaPathListView.SelectedItems.Clear();
-            SelectedFolderCountText.Text = "0";
+            CurrentPlatformText.Text = $"{LocalizationService.Get("Settings_CurrentPlatform")} {platformLabel}";
         }
 
         private void PlatformComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -300,6 +274,7 @@ namespace AmongUsModManager.Pages
             string platform = (cmb.SelectedItem as ComboBoxItem)?.Tag?.ToString() ?? "";
             if (cmb.DataContext is VanillaPathInfo mod)
             {
+                if (mod.Platform == platform) return;
                 mod.Platform = platform;
 
                 ExecuteSave();
@@ -319,116 +294,41 @@ namespace AmongUsModManager.Pages
             }
         }
 
-        private static readonly (string Tag, string Label)[] PlatformOptions =
-        {
-            ("Steam",   "Steam"),
-            ("Epic",    "Epic Games"),
-            ("MSStore", "Microsoft Store"),
-            ("Itch",    "itch.io"),
-        };
-
         private void LoadMainPlatformUI(Models.AppConfig config)
         {
-            string current = !string.IsNullOrEmpty(config.Platform) ? config.Platform : "";
-
-            MainPlatformLabel.Text = current switch
-            {
-                "Steam"   => "Steam",
-                "Epic"    => "Epic Games",
-                "MSStore" => "Microsoft Store",
-                "Itch"    => "itch.io",
-                _         => LocalizationService.Get("Settings_NotSet")
-            };
-            MainPlatformIcon.Glyph = current == "Epic" ? "" : "";
-
-            PlatformSwitchPanel.Children.Clear();
-            PlatformSwitchHint.Visibility = Visibility.Collapsed;
-
-            foreach (var (tag, label) in PlatformOptions)
-            {
-                bool isCurrent = tag == current;
-                var btn = new Button
-                {
-                    Content = isCurrent
-                        ? string.Format(LocalizationService.Get("Settings_CurrentPlatformBtn"), label)
-                        : string.Format(LocalizationService.Get("Settings_SwitchPlatformBtn"), label),
-                    IsEnabled = !isCurrent,
-                    Tag = tag,
-                    Padding = new Microsoft.UI.Xaml.Thickness(14, 8, 14, 8),
-                    HorizontalAlignment = Microsoft.UI.Xaml.HorizontalAlignment.Left
-                };
-                if (isCurrent)
-                    btn.Style = (Microsoft.UI.Xaml.Style)Application.Current.Resources["AccentButtonStyle"];
-                btn.Click += SwitchMainPlatform_Click;
-                PlatformSwitchPanel.Children.Add(btn);
-            }
+            string current = !string.IsNullOrEmpty(config.Platform) ? config.Platform : config.MainPlatform;
+            _mainPlatformReady = false;
+            MainPlatformComboBox.SelectedValue = current;
+            if (MainPlatformComboBox.SelectedIndex < 0)
+                MainPlatformComboBox.SelectedIndex = 0;
+            _mainPlatformReady = true;
         }
 
-        private void SwitchMainPlatform_Click(object sender, Microsoft.UI.Xaml.RoutedEventArgs e)
+        private void MainPlatformComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
-            if (sender is not Button btn || btn.Tag is not string tag) return;
+            if (!_mainPlatformReady || MainPlatformComboBox.SelectedItem is not ComboBoxItem selectedItem) return;
+            string tag = selectedItem.Tag?.ToString() ?? "";
 
-            var config = ConfigService.Load();
-            config.Platform     = tag;
-            config.MainPlatform = tag;
-            config.EpicLaunchViaLauncher = tag == "Epic";
-
-            ConfigService.Save(config);
-            LogService.Info("SettingsPage", $"メインプラットフォーム切り替え: {tag}");
+            ExecuteSave();
+            LogService.Info("SettingsPage", $"既定プラットフォームを変更: {tag}");
 
             EpicSettingsSection.Visibility = tag == "Epic" ? Visibility.Visible : Visibility.Collapsed;
-            EpicLaunchViaLauncherToggle.IsOn = config.EpicLaunchViaLauncher;
+            UpdateCurrentPlatformText(tag);
             if (tag == "Epic") RefreshEpicStatus();
-
-            LoadMainPlatformUI(config);
         }
 
         private void RefreshEpicStatus()
         {
             var config = ConfigService.Load();
-            bool loggedIn = EpicLoginService.IsLoggedIn(config);
-            LogService.Debug("SettingsPage", $"Epicログイン状態: {(loggedIn ? "ログイン済み" : "未ログイン")}");
-
-            if (loggedIn)
-            {
-                EpicStatusText.Text      = "✅ " + string.Format(LocalizationService.Get("Account_EpicLoggedIn"), config.EpicDisplayName);
-                EpicStatusIcon.Glyph     = "";
-                EpicStatusIcon.Foreground = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.SeaGreen);
-            }
-            else if (config.EpicLaunchViaLauncher)
-            {
-                EpicStatusText.Text      = LocalizationService.Get("Settings_EpicLauncherLoginStatus");
-                EpicStatusIcon.Glyph     = "";
-                EpicStatusIcon.Foreground = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.SeaGreen);
-            }
-            else
-            {
-                EpicStatusText.Text      = "❌ " + LocalizationService.Get("Settings_EpicDirectLoginRequired");
-                EpicStatusIcon.Glyph     = "";
-                EpicStatusIcon.Foreground = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Tomato);
-            }
+            EpicStatusText.Text = EpicLoginService.IsLoggedIn(config)
+                ? string.Format(LocalizationService.Get("Account_EpicLoggedIn"), config.EpicDisplayName)
+                : LocalizationService.Get("Account_EpicLoginRequired");
         }
 
-        private void EpicOpenLauncher_Click(object sender, RoutedEventArgs e)
+        private void EpicAccount_Click(object sender, RoutedEventArgs e)
         {
-            LogService.Info("SettingsPage", "Epic Launcher 起動");
-            EpicLoginService.LaunchEpicLauncher();
-        }
-
-        private async void EpicRecheck_Click(object sender, RoutedEventArgs e)
-        {
-            LogService.Info("SettingsPage", "Epic ログイン状態再確認");
-            await System.Threading.Tasks.Task.Delay(500);
-            RefreshEpicStatus();
-        }
-
-        private void EpicLaunchViaLauncherToggle_Toggled(object sender, RoutedEventArgs e)
-        {
-            var config = ConfigService.Load();
-            config.EpicLaunchViaLauncher = EpicLaunchViaLauncherToggle.IsOn;
-            ConfigService.Save(config);
-            LogService.Info("SettingsPage", $"EpicLaunchViaLauncher: {config.EpicLaunchViaLauncher}");
-            RefreshEpicStatus();
+            if (App.MainWindowInstance is MainWindow window)
+                window.NavigateToPendingPage("Account");
         }
 
         private void AlwaysRunAsAdminToggle_Toggled(object sender, RoutedEventArgs e)
@@ -449,7 +349,8 @@ namespace AmongUsModManager.Pages
             for (int i = 0; i < VanillaPaths.Count; i++)
             {
                 if (config.VanillaPaths != null && (VanillaPaths[i].Name != config.VanillaPaths[i].Name ||
-                    VanillaPaths[i].Path != config.VanillaPaths[i].Path))
+                    VanillaPaths[i].Path != config.VanillaPaths[i].Path ||
+                    VanillaPaths[i].Platform != config.VanillaPaths[i].Platform))
                     return true;
             }
 
@@ -489,12 +390,12 @@ namespace AmongUsModManager.Pages
             config.StartWithWindows = StartWithWindowsToggle.IsOn;
             config.StartMinimized   = StartMinimizedToggle.IsOn;
             config.MinimizeToTray   = MinimizeToTrayToggle.IsOn;
-
             config.LogAppendMode = LogOverwriteRadio.IsChecked == true;
 
-            config.Theme = ThemeDarkRadio.IsChecked  == true ? "Dark"
-                         : ThemeLightRadio.IsChecked == true ? "Light"
-                         : "Default";
+            string platform = (MainPlatformComboBox.SelectedItem as ComboBoxItem)?.Tag?.ToString() ?? "";
+            config.Platform = platform;
+            config.MainPlatform = platform;
+            config.Theme = DarkModeToggle.IsOn ? "Dark" : "Light";
 
             config.NotifyModUpdate = NotifyModUpdateToggle.IsOn;
             config.NotifyAppUpdate = NotifyAppUpdateToggle.IsOn;
@@ -510,12 +411,16 @@ namespace AmongUsModManager.Pages
             }
 
             ConfigService.Save(config);
+            _originalPathNames.Clear();
+            foreach (var info in VanillaPaths)
+                _originalPathNames[info.Path] = info.Name;
             ApplyStartupSetting(config.StartWithWindows);
 
             if (App.MainWindowInstance is MainWindow mw)
                 mw.ReapplyTheme();
 
             UnsavedChangesBar.IsOpen = false;
+            SetHasChanges(false);
         }
 
         private void ApplyStartupSetting(bool enable)
@@ -614,7 +519,12 @@ namespace AmongUsModManager.Pages
         {
             if (sender is Button btn && btn.Tag is string path)
             {
-                VanillaPaths.Add(new VanillaPathInfo { Name = Path.GetFileName(path), Path = path });
+                VanillaPaths.Add(new VanillaPathInfo
+                {
+                    Name = Path.GetFileName(path),
+                    Path = path,
+                    Platform = DetectPlatformFromPath(path)
+                });
                 DetectedPaths.Remove(path);
                 AddAllButton.IsEnabled = DetectedPaths.Count > 0;
                 SetHasChanges(true);
@@ -624,7 +534,12 @@ namespace AmongUsModManager.Pages
         private void AddAllDetected_Click(object sender, RoutedEventArgs e)
         {
             foreach (var path in DetectedPaths.ToList())
-                VanillaPaths.Add(new VanillaPathInfo { Name = Path.GetFileName(path), Path = path });
+                VanillaPaths.Add(new VanillaPathInfo
+                {
+                    Name = Path.GetFileName(path),
+                    Path = path,
+                    Platform = DetectPlatformFromPath(path)
+                });
             DetectedPaths.Clear();
             AddAllButton.IsEnabled = false;
             SetHasChanges(true);
@@ -639,12 +554,15 @@ namespace AmongUsModManager.Pages
             }
         }
 
-        private void LogMode_Checked(object sender, RoutedEventArgs e)
+        private void PathName_TextChanged(object sender, TextChangedEventArgs e)
         {
-            SetHasChanges(true);
+            if (sender is not TextBox textBox || textBox.DataContext is not VanillaPathInfo info) return;
+            if (!_originalPathNames.TryGetValue(info.Path, out string? originalName) ||
+                originalName != textBox.Text)
+                SetHasChanges(true);
         }
 
-        private void Theme_Checked(object sender, RoutedEventArgs e)
+        private void LogMode_Checked(object sender, RoutedEventArgs e)
         {
             SetHasChanges(true);
         }
@@ -652,6 +570,24 @@ namespace AmongUsModManager.Pages
         private void NotifyToggle_Toggled(object sender, RoutedEventArgs e)
         {
             SetHasChanges(true);
+        }
+
+        private void DarkModeToggle_Toggled(object sender, RoutedEventArgs e)
+        {
+            if (!_themeToggleReady) return;
+
+            var config = ConfigService.Load() ?? new AppConfig();
+            config.Theme = DarkModeToggle.IsOn ? "Dark" : "Light";
+            ConfigService.Save(config);
+            if (App.MainWindowInstance is MainWindow mainWindow)
+                mainWindow.ReapplyTheme();
+        }
+
+        public void SyncThemeToggle(string theme)
+        {
+            _themeToggleReady = false;
+            DarkModeToggle.IsOn = theme == "Dark";
+            _themeToggleReady = true;
         }
 
         private void MinimizeToTrayToggle_Toggled(object sender, RoutedEventArgs e)
