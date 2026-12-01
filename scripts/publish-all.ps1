@@ -1,3 +1,13 @@
+<#
+.SYNOPSIS
+Publishes all supported architectures as a release build.
+.DESCRIPTION
+Use -PreRelease to mark the build as a pre-release and disable app update checks.
+#>
+param(
+    [switch]$PreRelease
+)
+
 $ErrorActionPreference = "Stop"
 $repositoryRoot = Split-Path -Parent $PSScriptRoot
 $baseRoot = Join-Path $repositoryRoot "artifacts\Release"
@@ -19,6 +29,7 @@ foreach ($rid in $rids) {
         "-r", $rid,
         "--self-contained", "true",
         "-p:PlatformTarget=$archTarget",
+        "-p:IsPreReleaseBuild=$($PreRelease.IsPresent.ToString().ToLowerInvariant())",
         "-p:WindowsPackageType=None",
         "-p:PublishSingleFile=false",
         "-o", $outputDirectory
