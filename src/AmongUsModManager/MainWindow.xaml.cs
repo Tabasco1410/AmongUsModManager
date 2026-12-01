@@ -191,11 +191,10 @@ namespace AmongUsModManager
                         this.AppWindow.Move(new PointInt32(px, py));
                         LogService.Debug("MainWindow", $"ウィンドウ位置復元: {config.WindowX},{config.WindowY}");
                     }
-                    if (config.IsWindowMaximized)
+                    if (config.IsWindowMaximized &&
+                        this.AppWindow.Presenter is OverlappedPresenter presenter)
                     {
-                        var wa = DisplayArea.Primary.WorkArea;
-                        this.AppWindow.Resize(new SizeInt32(wa.Width, wa.Height));
-                        this.AppWindow.Move(new PointInt32(wa.X, wa.Y));
+                        presenter.Maximize();
                         LogService.Debug("MainWindow", "ウィンドウを最大化状態で復元しました");
                     }
                 }
@@ -211,7 +210,7 @@ namespace AmongUsModManager
 
         private void AppWindow_Changed(AppWindow sender, AppWindowChangedEventArgs args)
         {
-            if (!args.DidSizeChange) return;
+            if (!args.DidSizeChange && !args.DidPositionChange) return;
 
             _saveSizeTimer?.Dispose();
             _saveSizeTimer = new System.Threading.Timer(_ =>
@@ -224,10 +223,24 @@ namespace AmongUsModManager
         {
             try
             {
+                var config = ConfigService.Load();
+                var presenter = this.AppWindow.Presenter as OverlappedPresenter;
+                if (presenter?.State == OverlappedPresenterState.Minimized)
+                    return;
+                if (presenter?.State == OverlappedPresenterState.Maximized)
+                {
+                    config.IsWindowMaximized = true;
+                    ConfigService.Save(config);
+                    return;
+                }
+
                 double scale = GetDpiScale();
                 var size = this.AppWindow.Size;
                 double w = size.Width / scale;
                 double h = size.Height / scale;
+                config.WindowWidth = w;
+                config.WindowHeight = h;
+                config.IsWindowMaximized = false;
 
                 try
                 {
@@ -236,21 +249,16 @@ namespace AmongUsModManager
                     {
                         double x = r.Left / scale;
                         double y = r.Top / scale;
-                        bool isMax = false;
-                        try
-                        {
-                            var wa = DisplayArea.GetFromWindowId(Win32Interop.GetWindowIdFromWindow(hwnd), DisplayAreaFallback.Primary);
-                            isMax = ((int)size.Width) >= wa.WorkArea.Width && ((int)size.Height) >= wa.WorkArea.Height;
-                        }
-                        catch { }
-                        ConfigService.SaveWindowBounds(x, y, w, h, isMax);
-                        LogService.Debug("MainWindow", $"ウィンドウ位置/サイズを保存しました: {x:F0},{y:F0} {w:F0}x{h:F0} (max={isMax})");
+                        config.WindowX = x;
+                        config.WindowY = y;
+                        ConfigService.Save(config);
+                        LogService.Debug("MainWindow", $"ウィンドウ位置/サイズを保存しました: {x:F0},{y:F0} {w:F0}x{h:F0}");
                         return;
                     }
                 }
                 catch (Exception ex) { LogService.Warn("MainWindow", $"ウィンドウ位置取得失敗: {ex.Message}"); }
 
-                ConfigService.SaveWindowSize(w, h);
+                ConfigService.Save(config);
                 LogService.Debug("MainWindow", $"ウィンドウのサイズを保存しました: {w:F0}x{h:F0}");
             }
             catch (Exception ex)
@@ -262,6 +270,9 @@ namespace AmongUsModManager
         [System.Runtime.InteropServices.DllImport("user32.dll")]
         private static extern bool GetWindowRect(System.IntPtr hWnd, out RECT lpRect);
 
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        private static extern uint GetDpiForWindow(System.IntPtr hWnd);
+
         [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
         private struct RECT { public int Left; public int Top; public int Right; public int Bottom; }
 
@@ -269,12 +280,12 @@ namespace AmongUsModManager
         {
             try
             {
-                return (double)this.AppWindow.Size.Width /
-                       Math.Max(1, ((FrameworkElement)this.Content).ActualWidth);
+                uint dpi = GetDpiForWindow(WinRT.Interop.WindowNative.GetWindowHandle(this));
+                return dpi == 0 ? 1.0 : dpi / 96.0;
             }
             catch
             {
-                return 1.25;
+                return 1.0;
             }
         }
 
@@ -283,47 +294,32 @@ namespace AmongUsModManager
             var config = ConfigService.Load();
             var root = Content as FrameworkElement;
             if (root == null) return;
-            root.RequestedTheme = config?.Theme switch
-            {
-                "Dark"  => ElementTheme.Dark,
-                "Light" => ElementTheme.Light,
-                _       => ElementTheme.Default
-            };
-            UpdateThemeButton(config?.Theme ?? "Default");
+            root.RequestedTheme = config?.Theme == "Dark"
+                ? ElementTheme.Dark
+                : ElementTheme.Light;
         }
 
         public void ReapplyTheme() => ApplyTheme();
 
-        private void UpdateThemeButton(string theme)
-        {
-            try
-            {
-                // ボタンラベルとアイコンを現在のテーマに合わせて切替
-                // "次に切り替えるテーマ" を表示する
-                bool isDark = theme == "Dark"
-                    || (theme != "Light" && Application.Current.RequestedTheme == ApplicationTheme.Dark);
+        private void LightThemeButton_Click(object sender, RoutedEventArgs e)
+            => SetTheme("Light");
 
-                if (ThemeLabel != null)
-                    ThemeLabel.Text = isDark ? "ライトモード" : "ダークモード";
-                if (ThemeIcon != null)
-                    ThemeIcon.Glyph = isDark ? "\uE706" : "\uE708"; // 太陽 / 月
-            }
-            catch { }
-        }
+        private void DarkThemeButton_Click(object sender, RoutedEventArgs e)
+            => SetTheme("Dark");
 
-        private void ThemeToggleBtn_Click(object sender, RoutedEventArgs e)
+        private void SetTheme(string theme)
         {
-            var config = ConfigService.Load();
-            // Dark → Light → Default(System) → Dark... とサイクル
-            config.Theme = config.Theme switch
-            {
-                "Dark"  => "Light",
-                "Light" => "Default",
-                _       => "Dark"
-            };
+            var config = ConfigService.Load() ?? new AppConfig();
+            if (string.Equals(config.Theme, theme, StringComparison.Ordinal)) return;
+
+            config.Theme = theme;
             ConfigService.Save(config);
             ApplyTheme();
-            LogService.Info("MainWindow", $"テーマを {config.Theme}に変更しました");
+
+            if (ContentFrame.Content is SettingsPage settingsPage)
+                settingsPage.SyncThemeToggle(theme);
+
+            LogService.Info("MainWindow", $"テーマを変更しました: {theme}");
         }
 
         private async void CheckAppUpdateForPaneAsync()
@@ -342,22 +338,14 @@ namespace AmongUsModManager
         private void CheckEpicLoginForNotification()
         {
             var config = ConfigService.Load();
-            if (config?.Platform != "Epic") return;
+            if (config?.Platform != "Epic" || EpicLoginService.IsLoggedIn(config)) return;
 
-            if (!EpicLoginService.IsLoggedIn(config))
-            {
-                NotificationService.Push(
-                    "Epic アカウントにログインしていません",
-                    "Epic版でオンライン機能を使うには、アカウントページで Epic にログインしてください。" +
-                    "ログイン後は Epic Games Launcher なしで直接起動できます。",
-                    NotificationKind.Warning,
-                    tag: "epic_login");
-                LogService.Warn("MainWindow", "Epicアカウントにログインしていません。未ログイン状態を通知");
-            }
-            else
-            {
-                LogService.Info("MainWindow", $"Epicアカウントにログイン済み: {config.EpicDisplayName}");
-            }
+            NotificationService.Push(
+                "Epicアカウントが未連携です",
+                "Epic版を起動するには、アカウント画面でEpicにログインしてください。",
+                NotificationKind.Warning,
+                tag: "epic_login");
+            LogService.Warn("MainWindow", "Epicアカウントが未連携です");
         }
 
         private void AppUpdatePaneBtn_Click(object sender, RoutedEventArgs e)
@@ -420,6 +408,10 @@ namespace AmongUsModManager
                 AboutNavItem.Content         = LocalizationService.Get("Nav_About");
                 AccountNavItem.Content       = LocalizationService.Get("Nav_Account");
                 SettingsNavItem.Content      = LocalizationService.Get("Nav_Settings");
+                LightThemeLabel.Text         = LocalizationService.Get("Nav_ThemeLight");
+                DarkThemeLabel.Text          = LocalizationService.Get("Nav_ThemeDark");
+                ToolTipService.SetToolTip(LightThemeButton, LocalizationService.Get("Nav_ThemeLight"));
+                ToolTipService.SetToolTip(DarkThemeButton, LocalizationService.Get("Nav_ThemeDark"));
             }
             catch (Exception ex) { LogService.Error("MainWindow", "ナビゲーションラベル更新エラー", ex); }
         }
@@ -447,6 +439,17 @@ namespace AmongUsModManager
 
         public void NavigateToPage(string tag) => NavigateToPendingPage(tag);
 
+        public void NavigateToHelpTarget(string tag)
+        {
+            var item = NavView.MenuItems.OfType<NavigationViewItem>()
+                .Concat(NavView.FooterMenuItems.OfType<NavigationViewItem>())
+                .FirstOrDefault(candidate => string.Equals(
+                    candidate.Tag?.ToString(), tag, StringComparison.OrdinalIgnoreCase));
+
+            if (item != null)
+                NavView.SelectedItem = item;
+        }
+
         public void NavigateToPendingPage(string tag)
         {
             LogService.Info("MainWindow", $"ページを切り替えます: {tag}");
@@ -473,7 +476,6 @@ namespace AmongUsModManager
                 case "Stats": ContentFrame.Navigate(typeof(StatsPage)); break;
                 case "Account": ContentFrame.Navigate(typeof(AccountPage)); break;
                 case "Notification": ContentFrame.Navigate(typeof(NotificationPage)); break;
-                case "LogViewer": ContentFrame.Navigate(typeof(LogViewerPage)); break;
                 case "Screenshot": ContentFrame.Navigate(typeof(ScreenshotPage)); break;
                 case "ConflictCheck": ContentFrame.Navigate(typeof(ConflictCheckPage)); break;
                 case "Friend": ContentFrame.Navigate(typeof(FriendPage)); break;

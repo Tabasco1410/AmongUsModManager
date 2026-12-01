@@ -57,6 +57,8 @@ namespace AmongUsModManager.Pages
             LangStepLabel.Text   = LocalizationService.Get("Setup_LangStep");
             PlatformStepLabel.Text = LocalizationService.Get("Setup_PlatformStep");
             FolderStepLabel.Text   = LocalizationService.Get("Setup_FolderStep");
+            EpicLoginStepTitle.Text = LocalizationService.Get("Setup_EpicLoginStep");
+            EpicLoginStepDescription.Text = LocalizationService.Get("Setup_EpicLoginDesc");
 
             AutoDetectButton.Content      = LocalizationService.Get("Setup_AutoDetect");
             EpicLoginInSetupBtn.Content   = LocalizationService.Get("Setup_EpicLogin");
@@ -130,10 +132,9 @@ namespace AmongUsModManager.Pages
             NotFoundPanel.Visibility = Visibility.Collapsed;
             FinishButton.IsEnabled = false;
 
-            EpicLoginPanel.Visibility = _selectedPlatformTag == "Epic"
+            EpicLoginInfoPanel.Visibility = _selectedPlatformTag == "Epic"
                 ? Visibility.Visible : Visibility.Collapsed;
             if (_selectedPlatformTag == "Epic") CheckEpicLoginStatus();
-
             GitHubLoginPanel.Visibility = Visibility.Visible;
             RefreshGitHubStatus();
         }
@@ -141,131 +142,46 @@ namespace AmongUsModManager.Pages
         private void CheckEpicLoginStatus()
         {
             bool loggedIn = EpicLoginService.IsLoggedIn();
-            LogService.Info("SetupPage", $"Epicログイン状態: {(loggedIn ? "ログイン済み" : "未ログイン")}");
-
             if (loggedIn)
             {
                 var config = ConfigService.Load();
-                EpicStatusText.Text = $"✅ ログイン済み — {config.EpicDisplayName}";
+                EpicStatusText.Text = string.Format(
+                    LocalizationService.Get("Setup_EpicConnected"), config.EpicDisplayName);
                 EpicStatusIcon.Glyph = "\uE73E";
                 EpicStatusIcon.Foreground = new SolidColorBrush(Colors.SeaGreen);
-                EpicLoginInSetupBtn.Content = "🔄 別のアカウントでログイン";
+                EpicLoginInSetupBtn.Content = LocalizationService.Get("Setup_EpicSwitchAccount");
             }
             else
             {
-                EpicStatusText.Text = "未ログイン — ログインしておくとランチャー不要で起動できます";
+                EpicStatusText.Text = LocalizationService.Get("Setup_EpicNotConnected");
                 EpicStatusIcon.Glyph = "\uE711";
                 EpicStatusIcon.Foreground = new SolidColorBrush(Colors.Tomato);
-                EpicLoginInSetupBtn.Content = "🔑 Epic Games にログイン";
+                EpicLoginInSetupBtn.Content = LocalizationService.Get("Setup_EpicLogin");
             }
         }
 
         private async void EpicLoginInSetup_Click(object sender, RoutedEventArgs e)
         {
-            LogService.Info("SetupPage", "Epic ログイン開始");
-
-            var guideDlg = new ContentDialog
-            {
-                Title = "Epic ログイン — 手順",
-                Content = new StackPanel
-                {
-                    Spacing = 12,
-                    Children =
-                    {
-                        new TextBlock
-                        {
-                            Text = "① 「ブラウザを開く」を押してEpicにログインしてください。",
-                            TextWrapping = TextWrapping.Wrap,
-                        },
-                        new TextBlock
-                        {
-                            Text = "② ログイン完了後、ブラウザに以下のような JSON が表示されます：",
-                            TextWrapping = TextWrapping.Wrap,
-                        },
-                        new Border
-                        {
-                            Background   = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 30, 30, 30)),
-                            CornerRadius = new CornerRadius(6),
-                            Padding      = new Thickness(12, 8, 12, 8),
-                            Child = new TextBlock
-                            {
-                                FontFamily   = new FontFamily("Consolas, Courier New"),
-                                FontSize     = 12,
-                                Foreground   = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 200, 200, 200)),
-                                Text         = "{\n  \"redirectUrl\": \"...\",\n  \"authorizationCode\": \"ここをコピー\",\n  \"sid\": null\n}",
-                                TextWrapping = TextWrapping.Wrap,
-                            }
-                        },
-                        new TextBlock
-                        {
-                            Text = "③ \"authorizationCode\" の値（英数字の文字列）だけをコピーして次の画面に貼り付けてください。",
-                            TextWrapping = TextWrapping.Wrap,
-                        },
-                    }
-                },
-                PrimaryButtonText = "ブラウザを開く",
-                CloseButtonText = "キャンセル",
-                DefaultButton = ContentDialogButton.Primary,
-                XamlRoot = this.XamlRoot,
-            };
-
-            if (await guideDlg.ShowAsync() != ContentDialogResult.Primary) return;
-
-            EpicLoginService.OpenBrowserForLogin();
-
-            var inputBox = new TextBox
-            {
-                PlaceholderText = "例: a1b2c3d4e5f6a1b2c3d4e5f6...",
-                MinWidth = 360,
-            };
-
-            var codeDlg = new ContentDialog
-            {
-                Title = "authorizationCode を貼り付け",
-                Content = new StackPanel
-                {
-                    Spacing = 8,
-                    Children =
-                    {
-                        new TextBlock
-                        {
-                            Text = "ブラウザの JSON に表示された\n\"authorizationCode\" の値（\" は除く）を貼り付けてください。",
-                            TextWrapping = TextWrapping.Wrap,
-                        },
-                        inputBox,
-                    }
-                },
-                PrimaryButtonText = "ログイン",
-                CloseButtonText = "キャンセル",
-                DefaultButton = ContentDialogButton.Primary,
-                XamlRoot = this.XamlRoot,
-            };
-
-            if (await codeDlg.ShowAsync() != ContentDialogResult.Primary) return;
-
-            string code = inputBox.Text.Trim().Trim('"');
-            if (string.IsNullOrEmpty(code))
-            {
-                await ShowDialog("入力エラー", "認可コードを入力してください。");
-                return;
-            }
-
             EpicLoginInSetupBtn.IsEnabled = false;
-            EpicStatusText.Text = "ログイン処理中...";
+            var completion = new TaskCompletionSource<EpicLoginResult>(
+                TaskCreationOptions.RunContinuationsAsynchronously);
+            var loginWindow = new EpicLoginWindow(result =>
+                DispatcherQueue.TryEnqueue(() => completion.TrySetResult(result)));
+            loginWindow.AppWindow.Resize(new Windows.Graphics.SizeInt32(500, 700));
+            loginWindow.Activate();
 
-            var loginResult = await EpicLoginService.LoginWithAuthCodeAsync(code);
-
+            var result = await completion.Task;
             EpicLoginInSetupBtn.IsEnabled = true;
-
-            if (loginResult.Success)
+            if (result.Success)
             {
-                LogService.Info("SetupPage", $"Epic ログイン成功: {loginResult.DisplayName}");
+                LogService.Info("SetupPage", $"Epic ログイン成功: {result.DisplayName}");
                 CheckEpicLoginStatus();
             }
             else
             {
-                EpicStatusText.Text = $"❌ ログイン失敗: {loginResult.Error}";
-                LogService.Warn("SetupPage", $"Epic ログイン失敗: {loginResult.Error}");
+                CheckEpicLoginStatus();
+                if (!result.Error.Contains("キャンセル", StringComparison.Ordinal))
+                    await ShowDialog("Epicログイン失敗", result.Error);
             }
         }
 
@@ -545,7 +461,7 @@ namespace AmongUsModManager.Pages
             config.ModDataPath = parentPath ?? gamePath;
             config.Platform = _selectedPlatformTag;
             config.MainPlatform = _selectedPlatformTag;
-            config.EpicLaunchViaLauncher = _selectedPlatformTag == "Epic";
+            config.EpicLaunchViaLauncher = false;
 
             config.VanillaPaths ??= new List<VanillaPathInfo>();
             if (!config.VanillaPaths.Any(v => v.Path == gamePath))

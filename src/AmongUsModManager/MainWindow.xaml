@@ -69,17 +69,6 @@
                             Click="AppUpdatePaneBtn_Click"
                             Style="{StaticResource AccentButtonStyle}"
                             FontSize="12"/>
-                    <!-- テーマ切替ボタン -->
-                    <Button x:Name="ThemeToggleBtn"
-                            HorizontalAlignment="Stretch"
-                            Click="ThemeToggleBtn_Click"
-                            FontSize="12"
-                            Padding="8,6">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
-                            <FontIcon x:Name="ThemeIcon" Glyph="&#xE708;" FontSize="13"/>
-                            <TextBlock x:Name="ThemeLabel" Text="ダークモード"/>
-                        </StackPanel>
-                    </Button>
                 </StackPanel>
             </NavigationView.PaneHeader>
 
@@ -162,6 +151,26 @@
                     <NavigationViewItem.Icon><FontIcon Glyph="&#xE713;"/></NavigationViewItem.Icon>
                 </NavigationViewItem>
             </NavigationView.FooterMenuItems>
+
+            <NavigationView.PaneFooter>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center"
+                            Margin="8,4,8,8" Spacing="8">
+                    <Button x:Name="LightThemeButton" Click="LightThemeButton_Click"
+                            Padding="8,6" MinWidth="84">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <FontIcon Glyph="&#xE706;" FontSize="14"/>
+                            <TextBlock x:Name="LightThemeLabel" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="DarkThemeButton" Click="DarkThemeButton_Click"
+                            Padding="8,6" MinWidth="84">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <FontIcon Glyph="&#xE708;" FontSize="14"/>
+                            <TextBlock x:Name="DarkThemeLabel" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </NavigationView.PaneFooter>
 
             <Frame x:Name="ContentFrame"/>
         </NavigationView>

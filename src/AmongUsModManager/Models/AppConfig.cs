@@ -45,7 +45,7 @@ namespace AmongUsModManager.Models
         public bool StartMinimized { get; set; } = false;
         public DateTime? LastLaunchTime { get; set; }
 
-        public string Theme { get; set; } = "Default";
+        public string Theme { get; set; } = "Light";
 
         public bool NotifyModUpdate { get; set; } = true;
         public bool NotifyAppUpdate { get; set; } = true;
