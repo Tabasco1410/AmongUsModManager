@@ -26,6 +26,8 @@
                 <ColumnDefinition Width="Auto"/>
                 <ColumnDefinition Width="8"/>
                 <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="8"/>
+                <ColumnDefinition Width="Auto"/>
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="Auto"/>
                 <ColumnDefinition Width="8"/>
@@ -62,7 +64,13 @@
                        VerticalAlignment="Center"
                        FontSize="11" Foreground="#666666"/>
 
-            <Button x:Name="BtnClear" Grid.Column="12" Content="Clear"
+            <Button x:Name="BtnCopy" Grid.Column="12" Content="Copy"
+                    Click="BtnCopy_Click"
+                    FontSize="11" Padding="8,3"
+                    Background="#3A3A3A" Foreground="#CCCCCC"
+                    BorderThickness="0" CornerRadius="3"/>
+
+            <Button x:Name="BtnClear" Grid.Column="14" Content="Clear"
                     Click="BtnClear_Click"
                     FontSize="11" Padding="8,3"
                     Background="#3A3A3A" Foreground="#CCCCCC"
@@ -70,23 +78,18 @@
         </Grid>
 
         <!-- ログ表示 -->
-        <ScrollViewer x:Name="LogScrollViewer" Grid.Row="1"
-                      HorizontalScrollBarVisibility="Auto"
-                      VerticalScrollBarVisibility="Auto"
-                      Padding="0,0,0,0">
-            <ItemsControl x:Name="LogItemsControl" Padding="4,4,4,48">
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate>
-                        <TextBlock Text="{Binding Text}"
-                                   Foreground="{Binding Foreground}"
-                                   FontFamily="Consolas, Cascadia Code, Courier New"
-                                   FontSize="11.5"
-                                   TextWrapping="NoWrap"
-                                   Padding="4,1"/>
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
-        </ScrollViewer>
+        <TextBox x:Name="LogTextBox" Grid.Row="1"
+                 AcceptsReturn="True"
+                 IsReadOnly="True"
+                 TextWrapping="Wrap"
+                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                 ScrollViewer.VerticalScrollBarVisibility="Auto"
+                 Background="#1E1E1E"
+                 Foreground="White"
+                 BorderThickness="0"
+                 FontFamily="Consolas, Cascadia Code, Courier New"
+                 FontSize="11.5"
+                 Padding="8,6,16,18"/>
 
         <!-- ステータスバー -->
         <Border Grid.Row="2" Background="#007ACC" Padding="8,3">
