@@ -9,10 +9,15 @@
     mc:Ignorable="d">
 
     <Grid>
-        <ScrollViewer VerticalScrollBarVisibility="Auto"
-                      HorizontalContentAlignment="Stretch">
-            <StackPanel Spacing="16" Margin="28,20,28,32"
-                        MaxWidth="1100" HorizontalAlignment="Stretch">
+        <ScrollViewer x:Name="HelpScrollViewer"
+                      VerticalScrollBarVisibility="Auto"
+                      HorizontalScrollBarVisibility="Disabled"
+                      HorizontalScrollMode="Disabled"
+                      Padding="24,20,24,32">
+            <Grid Width="{Binding ViewportWidth, ElementName=HelpScrollViewer}"
+                  MaxWidth="1100"
+                  HorizontalAlignment="Center">
+            <StackPanel Spacing="16" HorizontalAlignment="Stretch">
                 <StackPanel Spacing="4">
                     <TextBlock x:Name="HelpPageTitle" FontSize="26" FontWeight="SemiBold"/>
                     <TextBlock x:Name="HelpPageSubtitle" FontSize="13"
@@ -35,16 +40,31 @@
                 <ItemsControl x:Name="HelpTopicsList" ItemsSource="{x:Bind Topics}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="local:HelpTopic">
-                            <Expander Header="{x:Bind Title}" IsExpanded="False" Margin="0,0,0,8">
-                                <ItemsControl ItemsSource="{x:Bind Questions}">
+                            <Expander IsExpanded="False" Margin="0,0,0,8"
+                                      HorizontalAlignment="Stretch"
+                                      HorizontalContentAlignment="Stretch">
+                                <Expander.Header>
+                                    <TextBlock Text="{x:Bind Title}" TextWrapping="Wrap"/>
+                                </Expander.Header>
+                                <ItemsControl ItemsSource="{x:Bind Questions}"
+                                              HorizontalAlignment="Stretch">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate x:DataType="local:HelpQuestion">
-                                            <Expander Header="{x:Bind Question}" Margin="0,2">
+                                            <Expander Margin="0,2"
+                                                      HorizontalAlignment="Stretch"
+                                                      HorizontalContentAlignment="Stretch">
+                                                <Expander.Header>
+                                                    <RichTextBlock TextWrapping="Wrap"
+                                                                   IsTextSelectionEnabled="True"
+                                                                   Tag="Question"
+                                                                   Loaded="HelpRichTextBlock_Loaded"/>
+                                                </Expander.Header>
                                                 <Border Background="{ThemeResource LayerFillColorDefaultBrush}"
                                                         CornerRadius="6" Padding="16,12">
-                                                    <TextBlock Text="{x:Bind AnswerText}"
-                                                               TextWrapping="Wrap"
-                                                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                                                    <RichTextBlock TextWrapping="Wrap"
+                                                                   IsTextSelectionEnabled="True"
+                                                                   Tag="Answer"
+                                                                   Loaded="HelpRichTextBlock_Loaded"/>
                                                 </Border>
                                             </Expander>
                                         </DataTemplate>
@@ -55,6 +75,7 @@
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
             </StackPanel>
+            </Grid>
         </ScrollViewer>
     </Grid>
 </Page>

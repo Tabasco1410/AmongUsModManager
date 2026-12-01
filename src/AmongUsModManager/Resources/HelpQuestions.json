@@ -3,107 +3,118 @@
     "id": "basics",
     "title": "アプリの基本",
     "questions": [
-      { "id": "basics-purpose", "question": "AmongUsModManagerでは何ができますか？", "answer": "" },
-      { "id": "basics-platforms", "question": "どの配布元のAmong Usに対応していますか？", "answer": "" },
-      { "id": "basics-mods", "question": "Modを使わずに通常版のAmong Usを起動できますか？", "answer": "" },
-      { "id": "basics-version", "question": "アプリとゲームのバージョンはどこで確認できますか？", "answer": "" },
-      { "id": "basics-restart", "question": "設定を変更したあと、アプリやゲームの再起動は必要ですか？", "answer": "" }
+      { "id": "basics-purpose", "question": "AmongUsModManagerでは何ができますか？", "answer": "Among UsのゲームフォルダとModを管理するアプリです。Modのインストール、登録済みModの更新確認、バージョン管理、ゲームの起動などを行えます。" },
+      { "id": "basics-platforms", "question": "どのプラットフォームのAmong Usに対応していますか？", "answer": "Steam、Epic Games、Microsoft Store、itch.io版に対応しています。Among Us.exeがあるフォルダを手動登録して使うこともできます。ストアやフォルダによっては、アクセス権の設定が必要な場合があります。" },
+      { "id": "basics-mods", "question": "Modを使わずに通常版のAmong Usを起動できますか？", "answer": "はい。通常版のゲームフォルダを登録しておき、ホーム画面のゲーム選択欄からそのフォルダを選んで起動してください。Modのインストール先は通常版とは別フォルダにすることをおすすめします。" },
+      { "id": "basics-version", "question": "アプリとゲームのバージョンはどこで確認できますか？", "answer": "アプリのバージョンはウィンドウ上部に表示されます。登録したModのタグはホーム画面や[ライブラリ](app:Library)で確認できます。Among Us本体の実際のバージョンは、このアプリでは正確に表示・照合しないため、SteamやEpic Gamesなどの各プラットフォーム側で確認してください。" },
+      { "id": "basics-restart", "question": "設定を変更したあと、アプリやゲームの再起動は必要ですか？", "answer": "設定画面に保存ボタンや未保存の変更表示がある場合は、保存してから移動してください。テーマや一部の起動設定はすぐ反映されますが、ゲームのファイルを入れ替えた場合は、ゲームを終了してから起動し直してください。アプリ全体の再起動が必要な設定は、画面の案内に従ってください。" }
     ]
   },
   {
     "id": "setup",
     "title": "初期設定・ゲームフォルダ",
     "questions": [
-      { "id": "setup-folder", "question": "Steam版やEpic版のゲームフォルダはどこにありますか？", "answer": "" },
-      { "id": "setup-multiple", "question": "ゲームフォルダを複数登録するのはなぜですか？", "answer": "" },
-      { "id": "setup-detection", "question": "ゲームフォルダが自動検出されないときはどうすればいいですか？", "answer": "" },
-      { "id": "setup-change", "question": "登録したゲームフォルダを変更・削除するには？", "answer": "" },
-      { "id": "setup-platform", "question": "「メインプラットフォーム」は何に使われますか？", "answer": "" },
-      { "id": "setup-permission", "question": "Program FilesにModを入れるとき管理者権限は必要ですか？", "answer": "" }
+      { "id": "setup-folder", "question": "Steam版やEpic版のゲームフォルダはどこにありますか？", "answer": "Steamの標準的な場所は `steamapps\\common\\Among Us`、Epic Gamesの標準的な場所は `Epic Games\\AmongUs` です。別のドライブやライブラリにインストールしている場合は、その場所が異なります。[設定](app:Settings)のゲームフォルダ欄で自動検出するか、`Among Us.exe`が入っているフォルダを選択してください。" },
+      { "id": "setup-multiple", "question": "ゲームフォルダを複数登録するのはなぜですか？", "answer": "通常版とMod版、または異なるプラットフォームや別のインストール先を切り替えて使うためです。ホーム画面で起動したい登録フォルダを選択できます。Modデータの保存先は、ゲームフォルダとは別に設定してください。" },
+      { "id": "setup-detection", "question": "ゲームフォルダが自動検出されないときはどうすればいいですか？", "answer": "[設定](app:Settings)を開き、自動検出の検索先を指定してスキャンしてください。見つからない場合は、`Among Us.exe`があるフォルダを手動で選択して登録します。Microsoft Store版など、Windowsの保護されたフォルダはアクセス権の関係で検出できないことがあります。" },
+      { "id": "setup-change", "question": "登録したゲームフォルダを変更・削除するには？", "answer": "[設定](app:Settings)のゲームフォルダ一覧から登録名やプラットフォームを変更したり、一覧から削除したりできます。ここでの削除はアプリの登録を外す操作で、通常はフォルダ内のゲームファイルを削除しません。ライブラリのMod削除では「登録解除」と「フォルダごと削除」を選べるため、選択内容を確認してください。" },
+      { "id": "setup-platform", "question": "「メインプラットフォーム」は何に使われますか？", "answer": "既定で使うプラットフォームを指定します。Modのインストール時にプラットフォーム別の配布ファイルを選ぶ際などに使われます。個々のゲームフォルダにプラットフォームを設定している場合は、そちらが優先されます。" },
+      { "id": "setup-permission", "question": "Program FilesにModを入れるとき管理者権限は必要ですか？", "answer": "インストール先のアクセス権によっては必要です。書き込みが拒否された場合、アプリが権限付与や管理者としての再起動を案内することがあります。問題を避けるには、Modデータの保存先を自分が書き込めるフォルダに設定してください。必要な場合以外、常に管理者として実行する設定は有効にしないでください。" }
     ]
   },
   {
     "id": "launch",
     "title": "起動・Steam・Epic",
     "questions": [
-      { "id": "launch-login", "question": "SteamやEpic Gamesへのログインは必要ですか？", "answer": "" },
-      { "id": "launch-route", "question": "アプリからゲームを起動すると、どのランチャーを経由しますか？", "answer": "" },
-      { "id": "launch-epic", "question": "Epic Games Launcher経由と直接起動の違いは何ですか？", "answer": "" },
-      { "id": "launch-epic-setting", "question": "Epic Gamesのランチャー起動設定はどこで変更できますか？", "answer": "" },
-      { "id": "launch-status", "question": "EpicやSteamのアカウント状態が未連携でもプレイできますか？", "answer": "" },
-      { "id": "launch-fail", "question": "ゲームが起動しないときは何を確認すればいいですか？", "answer": "" }
+      { "id": "launch-login", "question": "SteamやEpic Gamesへのログインは必要ですか？", "answer": "アプリにSteamアカウントを連携する必要はありません。Steam版の起動やオンライン機能にはSteamクライアントへのログインが必要な場合があります。Epic版はEpic Games Launcher経由ならLauncher側でログインし、直接起動する場合は[アカウント設定](app:Account)からEpicにログインしてください。" },
+      { "id": "launch-route", "question": "アプリからゲームを起動すると、どのランチャーを経由しますか？", "answer": "選択したゲームフォルダとプラットフォームに応じて起動します。Epic版は設定によりEpic Games Launcher経由または直接起動を選べます。それ以外は、選択したフォルダのAmong Us.exeを起動します。" },
+      { "id": "launch-epic", "question": "Epic Games Launcher経由と直接起動の違いは何ですか？", "answer": "Launcher経由ではEpic Games Launcherがゲームを起動するため、Epic側でのログインや起動処理を利用できます。直接起動ではアプリに保存したEpicログイン情報を使ってゲームを起動します。直接起動にはアプリ内でEpicアカウントへのログインが必要です。うまく起動しない場合はLauncher経由をお試しください。" },
+      { "id": "launch-epic-setting", "question": "Epic Gamesのランチャー起動設定はどこで変更できますか？", "answer": "[設定](app:Settings)でメインプラットフォームをEpic Gamesにすると、Epic Gamesの起動方法を選ぶ設定が表示されます。Launcher経由と直接起動を切り替え、必要に応じてEpicへのログイン状態も確認してください。" },
+      { "id": "launch-status", "question": "EpicやSteamのアカウント状態が未連携でもプレイできますか？", "answer": "Steamアカウントをこのアプリに連携する機能は不要です。Steam版はSteamクライアント側のログイン状態に従います。Epic版はLauncher経由ならLauncher側のログイン、直接起動ならアプリに保存したEpicアカウント情報が必要です。" },
+      { "id": "launch-fail", "question": "ゲームが起動しないときは何を確認すればいいですか？", "answer": "選択中のフォルダに`Among Us.exe`があるか、フォルダのプラットフォーム設定が正しいか、ゲームがすでに起動していないかを確認してください。Epic版では選択した起動方法に応じてEpic Games Launcherまたはアプリ内のEpicログイン状態も確認します。Modの互換性やアクセス権に問題がないか確認し、通常版でも起動するか試してください。詳しいエラーはログファイルで確認し、必要なら[お問い合わせ](app:Contact)からご連絡ください。" }
     ]
   },
   {
     "id": "mods",
     "title": "Modのインストール・管理",
     "questions": [
-      { "id": "mods-catalog", "question": "一覧からModをインストールするには？", "answer": "" },
-      { "id": "mods-zip", "question": "ZIPファイルからModをインストールするには？", "answer": "" },
-      { "id": "mods-code", "question": "共有コードからModをインストールするには？", "answer": "" },
-      { "id": "mods-version", "question": "Among Us本体とModのバージョンは合わせる必要がありますか？", "answer": "" },
-      { "id": "mods-update", "question": "インストール済みModを更新するには？", "answer": "" },
-      { "id": "mods-rollback", "question": "Modを以前のバージョンに戻せますか？", "answer": "" },
-      { "id": "mods-vanilla", "question": "Mod入りと通常版を切り替えて起動するには？", "answer": "" }
+      { "id": "mods-catalog", "question": "一覧からModをインストールするには？", "answer": "[Mod一覧](app:ModInstall)でModを選び、バージョンと配布ファイルを選択してインストールします。先に[設定](app:Settings)でゲームフォルダとModデータの保存先を設定してください。インストール後はライブラリに登録され、ホーム画面から起動できます。" },
+      { "id": "mods-zip", "question": "ZIPファイルからModをインストールするには？", "answer": "[Mod一覧](app:ModInstall)のZIPインストールを選び、配布元から入手したZIPファイルとインストール先フォルダ名を指定します。ZIPには対応したModファイル（通常はBepInExを含む構成）が必要です。ZIPからのインストールはGitHubリポジトリと自動的に連携しないため、更新確認はできません。" },
+      { "id": "mods-code", "question": "共有コードからModをインストールするには？", "answer": "[Mod一覧](app:ModInstall)の入力欄に`AUMM-`で始まる共有コードを貼り付けるか、`.aumanager`ファイルを開きます。表示されたMod名、配布元、バージョンを確認してからインストールを開始してください。共有コードは配布元情報を含むため、信頼できる相手から受け取ったものだけを使ってください。" },
+      { "id": "mods-version", "question": "Among Us本体とModのバージョンは合わせる必要がありますか？", "answer": "Modによって対応するAmong Us本体のバージョンが異なるため、配布元の説明やリリースノートで対応状況を確認してください。このアプリは本体とModの互換性を保証しません。ゲーム本体の更新後にModが動かなくなった場合は、配布元が対応版を公開するまで待つか、互換性のある版を選んでください。" },
+      { "id": "mods-update", "question": "インストール済みModを更新するには？", "answer": "[ライブラリ](app:Library)またはホーム画面で更新候補を確認し、更新操作を選びます。GitHub連携されたModはリリースから候補を取得します。候補がプレリリースの場合は、正式リリース前の版であることを表示し、更新前に毎回確認します。ZIPから手動で入れたModは、配布元から新しいファイルを入手して再インストールしてください。" },
+      { "id": "mods-rollback", "question": "Modを以前のバージョンに戻せますか？", "answer": "配布元に以前のリリースが残っていれば、[ライブラリ](app:Library)のバージョン選択からそのタグを選んで再インストールできます。古い版が公開されていない場合は戻せません。問題に備えて、変更前にModフォルダをバックアップしておくことをおすすめします。" },
+      { "id": "mods-vanilla", "question": "Mod入りと通常版を切り替えて起動するには？", "answer": "通常版とMod版を別々のフォルダとして登録し、ホーム画面の選択欄で起動したい方を選んでください。ライブラリからインストールしたModは通常、Modデータ用の別フォルダに作成されます。ゲームを終了すると、起動時に一時的に切り替えたフォルダは元に戻ります。" }
+    ]
+  },
+  {
+    "id": "mod-versions",
+    "title": "Modのタグ・バージョン",
+    "questions": [
+      { "id": "mod-version-unknown", "question": "「バージョンが登録されていません」と表示されたら？", "answer": "ライブラリで対象Modの「タグ設定・更新方法を選ぶ」を開き、最新版への更新、別バージョンの選択、またはタグだけの設定を選んでください。GitHub連携がない場合は、先に正しい配布元リポジトリを登録する必要があります。" },
+      { "id": "mod-version-tag-vs-install", "question": "タグの設定とModの更新は何が違いますか？", "answer": "タグの設定は、アプリに記録するバージョン名だけを変更します。Modの更新は、選んだリリースのファイルをダウンロードしてインストール先に反映します。ファイルを変更せずにタグだけ直したい場合は「タグだけ設定」を選んでください。" },
+      { "id": "mod-version-latest", "question": "Modの最新版をインストールするには？", "answer": "ライブラリで対象Modの更新を選ぶか、未インストールのModなら[Mod一覧](app:ModInstall)から選択してください。GitHubのリリースを新しい順に確認し、最新候補がプレリリースの場合は更新する前に確認ダイアログが表示されます。" },
+      { "id": "mod-version-specific", "question": "最新版以外のバージョンを選んでインストールできますか？", "answer": "はい。ライブラリのバージョン選択、または[Mod一覧](app:ModInstall)で公開されているリリースから選べます。配布元に残っているバージョンのみ選択できます。プレリリースを更新先に選んだ場合は、適用前に確認が表示されます。" },
+      { "id": "mod-version-tag-only", "question": "タグだけ変更した場合、Modのファイルも置き換わりますか？", "answer": "いいえ。タグだけを変更する操作では、Modのファイルはダウンロードも置き換えもされません。インストール済みのファイルと記録上のバージョンが一致しているか確認してから設定してください。" }
     ]
   },
   {
     "id": "github",
-    "title": "GitHub連携",
+    "title": "Mod配布元との連携",
     "questions": [
-      { "id": "github-purpose", "question": "GitHubを連携すると何ができるようになりますか？", "answer": "" },
-      { "id": "github-permission", "question": "GitHub連携でどのような権限を許可しますか？", "answer": "" },
-      { "id": "github-match", "question": "Modのリポジトリ候補が表示されたとき、何を確認すればいいですか？", "answer": "" },
-      { "id": "github-not-found", "question": "配布元のGitHubリポジトリが見つからないときは？", "answer": "" },
-      { "id": "github-disconnect", "question": "GitHub連携を解除するには？", "answer": "" },
-      { "id": "github-limit", "question": "GitHub APIの利用制限に達したときはどうすればいいですか？", "answer": "" }
+      { "id": "github-purpose", "question": "GitHubを連携すると何ができるようになりますか？", "answer": "ModのGitHubリポジトリを登録すると、リリースやタグを使ったバージョン確認、更新候補の表示、配布ファイルの取得ができます。連携するのはModの配布元であり、ゲームのSteamアカウントを連携するものではありません。" },
+      { "id": "github-permission", "question": "GitHub連携でどのような権限を許可しますか？", "answer": "アカウント連携ではGitHubのDevice Flowを使い、`public_repo`スコープを要求します。このスコープは公開リポジトリに対する広い権限を含み、リリース情報の読み込み専用に限定された権限ではありません。GitHubの認可画面で内容を確認し、許可したくない場合は連携せずに利用してください。トークンは他人に共有しないでください。" },
+      { "id": "github-match", "question": "Modのリポジトリ候補が表示されたとき、何を確認すればいいですか？", "answer": "Mod名だけで判断せず、作者や公式サイトが案内しているGitHubの所有者名とリポジトリ名が一致するか確認してください。誤ったリポジトリを登録すると、意図しないファイルを取得するおそれがあります。不確かな場合は連携を見送り、配布元に確認してください。" },
+      { "id": "github-not-found", "question": "配布元のGitHubリポジトリが見つからないときは？", "answer": "配布元の公式ページからGitHubリポジトリへのリンクを確認し、ライブラリのGitHub連携メニューから所有者名とリポジトリ名を指定してください。公開リリースがない、リポジトリが非公開、または別の配布サービスを使っている場合は、GitHub経由の更新確認ができないことがあります。ZIPから手動でインストールする方法もあります。" },
+      { "id": "github-disconnect", "question": "GitHub連携を解除するには？", "answer": "[アカウント設定](app:Account)でGitHub連携を解除すると、アプリに保存されたGitHubトークンが削除されます。特定のModだけ配布元との紐付けを外す場合は、ライブラリのそのModのメニューからGitHub連携を解除してください。" },
+      { "id": "github-limit", "question": "GitHub APIの利用制限に達したときはどうすればいいですか？", "answer": "しばらく待ってから再試行してください。短時間に多数のリポジトリやリリースを確認すると、GitHubのAPI制限に達する場合があります。アカウント連携は利用可能なAPI枠を増やすことがありますが、制限を完全に回避するものではありません。" }
     ]
   },
   {
     "id": "updates",
     "title": "アプリの更新・プレリリース",
     "questions": [
-      { "id": "updates-app", "question": "アプリ本体の更新を確認・適用するには？", "answer": "" },
-      { "id": "updates-mod", "question": "アプリの更新とModの更新はどう違いますか？", "answer": "" },
-      { "id": "updates-prerelease", "question": "プレリリースとは何ですか？通常版とどう違いますか？", "answer": "" },
-      { "id": "updates-setting", "question": "プレリリースを更新候補に含める設定は何を変更しますか？", "answer": "" },
-      { "id": "updates-download", "question": "更新候補を有効にすると、ダウンロードは自動で始まりますか？", "answer": "" },
-      { "id": "updates-missing", "question": "利用できる更新が表示されないときは？", "answer": "" }
+      { "id": "updates-app", "question": "アプリ本体の更新を確認・適用するには？", "answer": "[バージョン情報](app:Version)で公開中のバージョンやリリースノートを確認し、適用ボタンから更新できます。更新確認が利用できる通常のRelease版では、起動時に更新候補が通知されることもあります。Debug版とアプリのプレリリース版では自動更新チェックは行われません。" },
+      { "id": "updates-mod", "question": "アプリの更新とModの更新はどう違いますか？", "answer": "アプリの更新はAmongUsModManager本体を新しい版にする操作です。Modの更新は、ライブラリに登録したゲームフォルダ内のModファイルを配布元のリリースに合わせて変更します。両者は別々に確認・適用します。" },
+      { "id": "updates-prerelease", "question": "プレリリースとは何ですか？通常版とどう違いますか？", "answer": "プレリリースは正式リリース前に公開された試験的なバージョンで、未修正の不具合や仕様変更が含まれる場合があります。アプリ本体とModはそれぞれ別にプレリリースを公開することがあります。Modのプレリリースを更新候補に含めますが、適用前に毎回確認します。" },
+      { "id": "updates-setting", "question": "プレリリースを更新候補に含める設定は何を変更しますか？", "answer": "[設定](app:Settings)の「プレリリースを含める」はアプリ本体の更新確認・バージョン一覧に適用されます。Modのプレリリース設定とは別で、Modは候補に含まれ、実際に更新するときに確認ダイアログが表示されます。この設定を有効にしても、自動でダウンロードやインストールは始まりません。" },
+      { "id": "updates-download", "question": "更新候補を有効にすると、ダウンロードは自動で始まりますか？", "answer": "いいえ。更新候補の表示や通知だけではダウンロードされません。アプリ本体はバージョン画面で適用を選び、Modは更新操作を選んでください。Modのプレリリースは、その都度確認に同意した場合だけ適用されます。" },
+      { "id": "updates-missing", "question": "利用できる更新が表示されないときは？", "answer": "ネットワーク接続、現在のバージョン、配布元に新しいReleaseが公開されているかを確認してください。アプリ本体のプレリリースは設定で除外されている可能性があります。GitHub API制限が表示された場合は時間をおいて再試行し、必要なら更新情報を再読み込みしてください。Debug版やアプリのプレリリース版ではアプリ本体の自動更新チェックは無効です。" }
     ]
   },
   {
     "id": "troubleshooting",
     "title": "エラー・トラブル対応",
     "questions": [
-      { "id": "trouble-app", "question": "アプリが起動しない、または突然終了するときは？", "answer": "" },
-      { "id": "trouble-install", "question": "Modのインストールに失敗したときは？", "answer": "" },
-      { "id": "trouble-unknown", "question": "Modのバージョンが「Unknown」と表示されるのはなぜですか？", "answer": "" },
-      { "id": "trouble-conflict", "question": "Mod同士の競合を確認するには？", "answer": "" },
-      { "id": "trouble-log", "question": "エラーログはどこで確認できますか？", "answer": "" },
-      { "id": "trouble-repro", "question": "問い合わせ時に再現手順やスクリーンショットは必要ですか？", "answer": "" },
-      { "id": "trouble-logsafety", "question": "ログを共有する前に確認したほうがよい情報はありますか？", "answer": "" }
+      { "id": "trouble-app", "question": "アプリが起動しない、または突然終了するときは？", "answer": "Windowsを再起動し、アプリをもう一度起動してください。改善しない場合は、インストール元からアプリを再インストールし、セキュリティソフトの隔離履歴も確認してください。設定ファイルを削除する前にバックアップし、管理者としての実行はアクセス権エラーがある場合に限って試してください。" },
+      { "id": "trouble-install", "question": "Modのインストールに失敗したときは？", "answer": "ゲームフォルダとModデータの保存先が正しいか、保存先に書き込み権限と空き容量があるかを確認してください。GitHubから取得する場合は選択したリリースに必要な配布ファイルがあるか、ZIPの場合は対応したMod構成が含まれているか確認します。ゲームを終了して再試行し、繰り返し失敗する場合はエラー内容とログを添えてお問い合わせください。" },
+      { "id": "trouble-unknown", "question": "Modのバージョンが「Unknown」と表示されるのはなぜですか？", "answer": "手動で追加したModや、インストール時にバージョンを記録できなかったModでは、現在のタグを特定できない場合があります。ライブラリの「タグ設定・更新方法を選ぶ」から、実際に入っている版に合うタグを設定するか、ファイルも含めて更新してください。タグだけ設定してもファイルの内容は変わりません。" },
+      { "id": "trouble-conflict", "question": "Mod同士の競合を確認するには？", "answer": "[競合チェック](app:ConflictCheck)を実行すると、登録済みModの`BepInEx\\plugins`内で同じ名前のDLLが重複していないか確認できます。このチェックはファイル名の重複を探すもので、すべての互換性問題や競合を検出するものではありません。問題が続く場合はModを一つずつ無効化・取り外して原因を切り分け、配布元の互換性情報も確認してください。" },
+      { "id": "trouble-log", "question": "エラーログはどこで確認できますか？", "answer": "ログは `%APPDATA%\\AmongUsModManager` に保存されます。ファイル名は設定により`LogOutput.log`または`LogOutput_日付_時刻.log`です。設定画面で起動ごとの新規ファイル作成と追記を切り替えられます。ログにはユーザー名やローカルのファイルパスが含まれることがあるため、共有前に内容を確認してください。" },
+      { "id": "trouble-repro", "question": "問い合わせ時に再現手順やスクリーンショットは必要ですか？", "answer": "必須ではありませんが、あると原因を調べやすくなります。問題が起きるまでの操作、表示されたエラー全文、アプリとゲームのバージョン、利用プラットフォーム、対象Mod名を記載してください。可能であれば、個人情報を隠したスクリーンショットや関連ログも添えてください。" },
+      { "id": "trouble-logsafety", "question": "ログを共有する前に確認したほうがよい情報はありますか？", "answer": "ログにはWindowsのユーザー名を含むファイルパス、Mod名、エラー詳細などが記録される場合があります。パスワード、認証コード、アクセストークン、Epicのセッション情報など秘密情報がないか確認し、見つかった場合は削除または伏せてください。認証情報をログや問い合わせ本文に貼り付けないでください。" }
     ]
   },
   {
     "id": "settings",
     "title": "設定・データ・プライバシー",
     "questions": [
-      { "id": "settings-save", "question": "設定はどのように保存されますか？", "answer": "" },
-      { "id": "settings-backup", "question": "設定や登録情報をバックアップ・復元するには？", "answer": "" },
-      { "id": "settings-tray", "question": "Windows起動時の自動起動やトレイ常駐はどう動作しますか？", "answer": "" },
-      { "id": "settings-notifications", "question": "更新通知やお知らせの通知を止めるには？", "answer": "" },
-      { "id": "settings-data", "question": "アプリが外部サービスへ送信する情報は何ですか？", "answer": "" },
-      { "id": "settings-remove", "question": "アプリを削除すると設定やゲームフォルダのデータも消えますか？", "answer": "" }
+      { "id": "settings-save", "question": "設定はどのように保存されますか？", "answer": "基本設定は `%APPDATA%\\AmongUsModManager\\settings.aumanager` に保存されます。設定画面で保存ボタンが表示されている変更は、ページを離れる前に保存してください。GitHubのトークンなど、一部の認証情報は設定とは別に扱われます。" },
+      { "id": "settings-backup", "question": "設定や登録情報をバックアップ・復元するには？", "answer": "設定画面に設定全体のエクスポート／復元機能はありません。アプリを終了してから `%APPDATA%\\AmongUsModManager\\settings.aumanager` を安全な場所にコピーし、復元時はアプリを終了した状態でファイルを戻してください。認証情報はWindowsの資格情報保管庫など別の場所に保存されるため、このファイルだけでは完全なバックアップになりません。設定ファイルにはトークンなどが含まれる場合があるため、他人に送らないでください。" },
+      { "id": "settings-tray", "question": "Windows起動時の自動起動やトレイ常駐はどう動作しますか？", "answer": "[設定](app:Settings)でWindows起動時の自動起動を有効にできます。「最小化して起動」は自動起動が有効な場合に使えます。「閉じるとトレイに最小化」を有効にすると、ウィンドウを閉じてもアプリは終了せず、トレイアイコンから再表示できます。終了する場合はトレイメニューの終了操作を使ってください。" },
+      { "id": "settings-notifications", "question": "更新通知やお知らせの通知を止めるには？", "answer": "[設定](app:Settings)の通知項目で、Mod更新・アプリ更新・お知らせの通知を個別にオフにしてください。通知を止めても、更新そのものや更新情報の確認が無効になるとは限りません。" },
+      { "id": "settings-data", "question": "アプリが外部サービスへ送信する情報は何ですか？", "answer": "更新情報やModのリリース確認ではGitHubにアクセスし、Epicのログインや直接起動を使う場合はEpic Gamesと通信します。お問い合わせを送信した場合は、入力した件名・カテゴリ・本文とアプリのバージョンがサポートサービスに送信されます。ログファイルを自動で問い合わせに添付することはありません。GitHubやEpicとの連携を使う場合は、それぞれの認可画面とプライバシー方針も確認してください。" },
+      { "id": "settings-remove", "question": "アプリを削除すると設定やゲームフォルダのデータも消えますか？", "answer": "ゲームのインストール先やModデータの保存先はアプリ本体とは別のフォルダなので、アプリを削除しても通常は自動で消えません。設定やログが `%APPDATA%\\AmongUsModManager` に残る場合があります。完全に削除したい場合は、必要なバックアップを取ったうえで、対象フォルダやWindowsの資格情報保管庫に残っている認証情報を個別に確認してください。" }
     ]
   },
   {
     "id": "contact",
     "title": "お問い合わせ",
     "questions": [
-      { "id": "contact-where", "question": "FAQで解決しない場合、どこに問い合わせればいいですか？", "answer": "" },
-      { "id": "contact-category", "question": "不具合報告・機能要望・使い方の質問はどう区別すればいいですか？", "answer": "" },
-      { "id": "contact-info", "question": "問い合わせにはどの情報を書けば解決が早くなりますか？", "answer": "" },
-      { "id": "contact-privacy", "question": "問い合わせ内容や添付ログは公開されますか？", "answer": "" }
+      { "id": "contact-where", "question": "FAQで解決しない場合、どこに問い合わせればいいですか？", "answer": "アプリ内の[お問い合わせ](app:Contact)から新しい問い合わせを送信できます。問い合わせと返信は公開ページではなく、アプリ内で確認できます。ブラウザーからは[サポートページ](https://amongusmodmanger.web.app/pages/contact.html)も利用できます。" },
+      { "id": "contact-category", "question": "不具合報告・機能要望・使い方の質問はどう区別すればいいですか？", "answer": "アプリの誤動作やエラーは「不具合」、追加してほしい機能や改善案は「機能要望」、操作方法や仕様の確認は「質問」を選んでください。どれに当てはまるか分からない場合は「その他」で構いません。" },
+      { "id": "contact-info", "question": "問い合わせにはどの情報を書けば解決が早くなりますか？", "answer": "何をしようとして、どの操作のあとに何が起きたかを順番に書いてください。アプリのバージョン、Among Usのプラットフォーム、対象Modとバージョン、表示されたエラー全文、再現手順があると調査しやすくなります。必要な範囲のログやスクリーンショットを添える場合は、秘密情報や個人情報を伏せてください。" },
+      { "id": "contact-privacy", "question": "問い合わせ内容や添付ログは公開されますか？", "answer": "問い合わせは公開されず、送信したユーザーの問い合わせ一覧から確認する形式です。問い合わせ本文はサポート対応のために保存されます。ログは自動送信されないため、添付・貼り付ける場合は内容を確認し、認証情報や個人情報を含めないでください。" }
     ]
   }
 ]
