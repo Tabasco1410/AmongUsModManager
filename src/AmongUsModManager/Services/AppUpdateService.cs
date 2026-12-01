@@ -32,7 +32,7 @@ namespace AmongUsModManager.Models.Services
 #endif
         }
 
-        public static bool IsAutoUpdateDisabled => App.IsPreRelease;
+        public static bool IsAutoUpdateDisabled => IsDebugBuild || App.IsPreRelease;
 
         private static readonly HttpClient _http = new();
 

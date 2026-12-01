@@ -30,6 +30,9 @@
 		<AssemblyVersion>1.4.5.4</AssemblyVersion>
 		<FileVersion>1.4.5.4</FileVersion>
 	</PropertyGroup>
+	<PropertyGroup Condition="'$(IsPreReleaseBuild)' == 'true'">
+		<DefineConstants>$(DefineConstants);PRERELEASE</DefineConstants>
+	</PropertyGroup>
 	<PropertyGroup Condition="'$(RuntimeIdentifier)' == '' and '$(Platform)' == 'x64'">
 		<RuntimeIdentifier>win-x64</RuntimeIdentifier>
 	</PropertyGroup>
