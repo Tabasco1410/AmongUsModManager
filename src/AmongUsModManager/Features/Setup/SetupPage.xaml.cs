@@ -57,11 +57,7 @@ namespace AmongUsModManager.Pages
             LangStepLabel.Text   = LocalizationService.Get("Setup_LangStep");
             PlatformStepLabel.Text = LocalizationService.Get("Setup_PlatformStep");
             FolderStepLabel.Text   = LocalizationService.Get("Setup_FolderStep");
-            EpicLoginStepTitle.Text = LocalizationService.Get("Setup_EpicLoginStep");
-            EpicLoginStepDescription.Text = LocalizationService.Get("Setup_EpicLoginDesc");
-
             AutoDetectButton.Content      = LocalizationService.Get("Setup_AutoDetect");
-            EpicLoginInSetupBtn.Content   = LocalizationService.Get("Setup_EpicLogin");
             GitHubLoginBtn.Content        = LocalizationService.Get("Setup_GitHubLogin");
             GitHubCancelBtn.Content       = LocalizationService.Get("Setup_Cancel");
             GitHubCopyCodeBtn.Content     = LocalizationService.Get("Setup_CopyCode");
@@ -132,57 +128,8 @@ namespace AmongUsModManager.Pages
             NotFoundPanel.Visibility = Visibility.Collapsed;
             FinishButton.IsEnabled = false;
 
-            EpicLoginInfoPanel.Visibility = _selectedPlatformTag == "Epic"
-                ? Visibility.Visible : Visibility.Collapsed;
-            if (_selectedPlatformTag == "Epic") CheckEpicLoginStatus();
             GitHubLoginPanel.Visibility = Visibility.Visible;
             RefreshGitHubStatus();
-        }
-
-        private void CheckEpicLoginStatus()
-        {
-            bool loggedIn = EpicLoginService.IsLoggedIn();
-            if (loggedIn)
-            {
-                var config = ConfigService.Load();
-                EpicStatusText.Text = string.Format(
-                    LocalizationService.Get("Setup_EpicConnected"), config.EpicDisplayName);
-                EpicStatusIcon.Glyph = "\uE73E";
-                EpicStatusIcon.Foreground = new SolidColorBrush(Colors.SeaGreen);
-                EpicLoginInSetupBtn.Content = LocalizationService.Get("Setup_EpicSwitchAccount");
-            }
-            else
-            {
-                EpicStatusText.Text = LocalizationService.Get("Setup_EpicNotConnected");
-                EpicStatusIcon.Glyph = "\uE711";
-                EpicStatusIcon.Foreground = new SolidColorBrush(Colors.Tomato);
-                EpicLoginInSetupBtn.Content = LocalizationService.Get("Setup_EpicLogin");
-            }
-        }
-
-        private async void EpicLoginInSetup_Click(object sender, RoutedEventArgs e)
-        {
-            EpicLoginInSetupBtn.IsEnabled = false;
-            var completion = new TaskCompletionSource<EpicLoginResult>(
-                TaskCreationOptions.RunContinuationsAsynchronously);
-            var loginWindow = new EpicLoginWindow(result =>
-                DispatcherQueue.TryEnqueue(() => completion.TrySetResult(result)));
-            loginWindow.AppWindow.Resize(new Windows.Graphics.SizeInt32(500, 700));
-            loginWindow.Activate();
-
-            var result = await completion.Task;
-            EpicLoginInSetupBtn.IsEnabled = true;
-            if (result.Success)
-            {
-                LogService.Info("SetupPage", $"Epic ログイン成功: {result.DisplayName}");
-                CheckEpicLoginStatus();
-            }
-            else
-            {
-                CheckEpicLoginStatus();
-                if (!result.Error.Contains("キャンセル", StringComparison.Ordinal))
-                    await ShowDialog("Epicログイン失敗", result.Error);
-            }
         }
 
         private void RefreshGitHubStatus()
@@ -461,7 +408,6 @@ namespace AmongUsModManager.Pages
             config.ModDataPath = parentPath ?? gamePath;
             config.Platform = _selectedPlatformTag;
             config.MainPlatform = _selectedPlatformTag;
-            config.EpicLaunchViaLauncher = false;
 
             config.VanillaPaths ??= new List<VanillaPathInfo>();
             if (!config.VanillaPaths.Any(v => v.Path == gamePath))

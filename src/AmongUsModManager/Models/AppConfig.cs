@@ -35,10 +35,6 @@ namespace AmongUsModManager.Models
         public string ModDataPath { get; set; } = "";
 
         public string Platform { get; set; } = "";
-        public bool EpicLaunchViaLauncher { get; set; } = true;
-
-        public string EpicAccountId { get; set; } = "";
-        public string EpicDisplayName { get; set; } = "";
         public bool CheckUpdateOnStartup { get; set; } = true;
 
         public bool StartWithWindows { get; set; } = false;
@@ -81,7 +77,6 @@ namespace AmongUsModManager.Models
 
         public int Language { get; set; } = 11;
 
-        public string? LibraryViewMode { get; set; }
         public double WindowWidth { get; set; } = 1100;
         public double WindowHeight { get; set; } = 700;
 

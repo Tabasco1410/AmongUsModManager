@@ -29,22 +29,10 @@
                 <Button x:Name="VersionIssueActionBtn" Click="ResolveVersionIssues_Click"/>
             </InfoBar.ActionButton>
         </InfoBar>
-        <RelativePanel Grid.Row="1" Margin="0,0,0,16">
-            <StackPanel x:Name="HeaderPanel" Spacing="2">
-                <TextBlock x:Name="LibraryPageTitle" FontSize="28" FontWeight="SemiBold"/>
-                <TextBlock x:Name="LibrarySubtitle" Foreground="Gray" FontSize="12"/>
-            </StackPanel>
-            <StackPanel Orientation="Horizontal" Spacing="8"
-                        RelativePanel.AlignRightWithPanel="True"
-                        RelativePanel.AlignVerticalCenterWithPanel="True">
-                <Button x:Name="GridModeBtn" Click="GridModeBtn_Click">
-                    <SymbolIcon Symbol="ViewAll"/>
-                </Button>
-                <Button x:Name="ListModeBtn" Click="ListModeBtn_Click">
-                    <SymbolIcon Symbol="List"/>
-                </Button>
-            </StackPanel>
-        </RelativePanel>
+        <StackPanel Grid.Row="1" Margin="0,0,0,16" Spacing="2">
+            <TextBlock x:Name="LibraryPageTitle" FontSize="28" FontWeight="SemiBold"/>
+            <TextBlock x:Name="LibrarySubtitle" Foreground="Gray" FontSize="12"/>
+        </StackPanel>
         <ProgressBar x:Name="LoadingBar"
                      Grid.Row="2"
                      IsIndeterminate="True"

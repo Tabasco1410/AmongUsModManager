@@ -21,10 +21,11 @@ namespace AmongUsModManager.Pages
 
         private readonly Dictionary<string, string> _originalPathNames =
             new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        private string _pendingTag = "";
         private bool _languageComboBoxReady = false;
         private bool _themeToggleReady = false;
         private bool _hasChanges = false;
+        private bool _isLoadingSettings = false;
+        private readonly DispatcherTimer _autoSaveTimer = new();
         private bool _mainPlatformReady = false;
         private int _pendingLanguageId = -1;
         private int _savedLanguageId = -1;
@@ -35,6 +36,12 @@ namespace AmongUsModManager.Pages
             {
                 LogService.Info("SettingsPage", "コンストラクタ開始");
                 this.InitializeComponent();
+                _autoSaveTimer.Interval = TimeSpan.FromMilliseconds(500);
+                _autoSaveTimer.Tick += (_, _) =>
+                {
+                    _autoSaveTimer.Stop();
+                    if (_hasChanges) ExecuteSave();
+                };
                 LogService.Info("SettingsPage", "InitializeComponent完了");
                 PopulateLanguageComboBox();
                 LogService.Info("SettingsPage", "PopulateLanguageComboBox完了");
@@ -53,13 +60,17 @@ namespace AmongUsModManager.Pages
             }
         }
 
+        protected override void OnNavigatedFrom(
+            Microsoft.UI.Xaml.Navigation.NavigationEventArgs e)
+        {
+            if (_hasChanges) ExecuteSave();
+            base.OnNavigatedFrom(e);
+        }
+
         private void ApplyStrings()
         {
             SettingsPageTitle.Text     = LocalizationService.Get("Settings_Title");
             SettingsPageSubtitle.Text  = LocalizationService.Get("Settings_Subtitle");
-            UnsavedChangesBar.Title   = LocalizationService.Get("Settings_UnsavedTitle");
-            UnsavedChangesBar.Message = LocalizationService.Get("Settings_UnsavedMessage");
-            SaveAndExitButton.Content = LocalizationService.Get("Settings_SaveAndMove");
 
             LangPendingBar.Message  = LocalizationService.Get("Settings_LangPendingNotice");
 
@@ -87,9 +98,6 @@ namespace AmongUsModManager.Pages
             AlwaysRunAsAdminToggle.Header  = LocalizationService.Get("Settings_AlwaysAdmin");
             AlwaysAdminHintText.Text       = LocalizationService.Get("Settings_AlwaysAdminHint");
 
-            EpicSectionTitle.Text          = LocalizationService.Get("Settings_EpicSettings");
-            EpicAccountBtn.Content         = LocalizationService.Get("Settings_EpicAccountSettings");
-
             LogSectionTitle.Text           = LocalizationService.Get("Settings_Log");
             LogSectionDesc.Text            = LocalizationService.Get("Settings_LogDesc");
             LogModeLabel.Text              = LocalizationService.Get("Settings_LogMode");
@@ -109,14 +117,14 @@ namespace AmongUsModManager.Pages
             DarkModeToggle.Header          = LocalizationService.Get("Settings_ThemeDark");
             LanguageSectionLabel.Text      = LocalizationService.Get("Settings_Language");
 
-            SaveButton.Content = LocalizationService.Get("Settings_Save");
         }
 
         private void SetHasChanges(bool value)
         {
+            if (_isLoadingSettings) return;
             _hasChanges = value;
-            if (SaveBar != null)
-                SaveBar.Visibility = value ? Visibility.Visible : Visibility.Collapsed;
+            _autoSaveTimer.Stop();
+            if (value) _autoSaveTimer.Start();
         }
 
         private void PopulateLanguageComboBox()
@@ -161,83 +169,85 @@ namespace AmongUsModManager.Pages
 
         private void LoadCurrentSettings()
         {
-            var config = ConfigService.Load();
-            if (config != null)
+            _isLoadingSettings = true;
+            try
             {
-                VanillaPaths.Clear();
-                _originalPathNames.Clear();
-                bool inferredPlatform = false;
-                if (config.VanillaPaths != null)
+                var config = ConfigService.Load();
+                if (config != null)
                 {
-                    foreach (var info in config.VanillaPaths)
+                    VanillaPaths.Clear();
+                    _originalPathNames.Clear();
+                    bool inferredPlatform = false;
+                    if (config.VanillaPaths != null)
                     {
-                        _originalPathNames[info.Path] = info.Name;
-                        string platform = info.Platform ?? "";
-                        if (string.IsNullOrWhiteSpace(platform))
+                        foreach (var info in config.VanillaPaths)
                         {
-                            platform = DetectPlatformFromPath(info.Path);
-                            inferredPlatform = true;
+                            _originalPathNames[info.Path] = info.Name;
+                            string platform = info.Platform ?? "";
+                            if (string.IsNullOrWhiteSpace(platform))
+                            {
+                                platform = DetectPlatformFromPath(info.Path);
+                                inferredPlatform = true;
+                            }
+
+                            VanillaPaths.Add(new VanillaPathInfo
+                            {
+                                Name = info.Name,
+                                Path = info.Path,
+                                Platform = platform,
+                                CurrentVersion = info.CurrentVersion,
+                                GitHubOwner = info.GitHubOwner,
+                                GitHubRepo = info.GitHubRepo,
+                                IsAutoUpdateEnabled = info.IsAutoUpdateEnabled,
+                                GitHubLinkDisabled = info.GitHubLinkDisabled
+                            });
                         }
-
-                        VanillaPaths.Add(new VanillaPathInfo
-                        {
-                            Name = info.Name,
-                            Path = info.Path,
-                            Platform = platform,
-                            CurrentVersion = info.CurrentVersion,
-                            GitHubOwner = info.GitHubOwner,
-                            GitHubRepo = info.GitHubRepo,
-                            IsAutoUpdateEnabled = info.IsAutoUpdateEnabled,
-                            GitHubLinkDisabled = info.GitHubLinkDisabled
-                        });
                     }
+
+                    if (inferredPlatform)
+                    {
+                        config.VanillaPaths = VanillaPaths.ToList();
+                        ConfigService.Save(config);
+                    }
+                    ModDataPathTextBox.Text = config.ModDataPath ?? string.Empty;
+                    StartWithWindowsToggle.IsOn = config.StartWithWindows;
+                    StartMinimizedToggle.IsOn = config.StartMinimized;
+                    StartMinimizedToggle.IsEnabled = config.StartWithWindows;
+                    MinimizeToTrayToggle.IsOn = config.MinimizeToTray;
+                    TrayHintText.Visibility = config.MinimizeToTray ? Visibility.Visible : Visibility.Collapsed;
+
+                    if (config.LogAppendMode)
+                        LogOverwriteRadio.IsChecked = true;
+                    else
+                        LogNewFileRadio.IsChecked = true;
+
+                    _themeToggleReady = false;
+                    DarkModeToggle.IsOn = config.Theme == "Dark";
+                    _themeToggleReady = true;
+                    if (config.Theme != "Dark" && config.Theme != "Light")
+                    {
+                        config.Theme = "Light";
+                        ConfigService.Save(config);
+                    }
+
+                    NotifyModUpdateToggle.IsOn = config.NotifyModUpdate;
+                    NotifyAppUpdateToggle.IsOn = config.NotifyAppUpdate;
+                    NotifyNewsToggle.IsOn = config.NotifyNews;
+                    IncludeAppPreReleasesToggle.IsOn = config.IncludeAppPreReleases;
+
+                    SelectCurrentLanguageInComboBox(config.Language);
+                    _pendingLanguageId = config.Language;
+                    _savedLanguageId = config.Language;
+
+                    AlwaysRunAsAdminToggle.IsOn = config.AlwaysRunAsAdmin;
+                    LoadMainPlatformUI(config);
                 }
-
-                if (inferredPlatform)
-                {
-                    config.VanillaPaths = VanillaPaths.ToList();
-                    ConfigService.Save(config);
-                }
-                ModDataPathTextBox.Text = config.ModDataPath ?? string.Empty;
-                StartWithWindowsToggle.IsOn = config.StartWithWindows;
-                StartMinimizedToggle.IsOn = config.StartMinimized;
-                StartMinimizedToggle.IsEnabled = config.StartWithWindows;
-                MinimizeToTrayToggle.IsOn = config.MinimizeToTray;
-                TrayHintText.Visibility = config.MinimizeToTray ? Visibility.Visible : Visibility.Collapsed;
-
-                if (config.LogAppendMode)
-                    LogOverwriteRadio.IsChecked = true;
-                else
-                    LogNewFileRadio.IsChecked = true;
-
-                _themeToggleReady = false;
-                DarkModeToggle.IsOn = config.Theme == "Dark";
-                _themeToggleReady = true;
-                if (config.Theme != "Dark" && config.Theme != "Light")
-                {
-                    config.Theme = "Light";
-                    ConfigService.Save(config);
-                }
-
-                NotifyModUpdateToggle.IsOn  = config.NotifyModUpdate;
-                NotifyAppUpdateToggle.IsOn  = config.NotifyAppUpdate;
-                NotifyNewsToggle.IsOn       = config.NotifyNews;
-                IncludeAppPreReleasesToggle.IsOn = config.IncludeAppPreReleases;
-
-                SelectCurrentLanguageInComboBox(config.Language);
-                _pendingLanguageId = config.Language;
-                _savedLanguageId   = config.Language;
-
-                string currentPlatform = !string.IsNullOrEmpty(config.Platform) ? config.Platform : config.MainPlatform;
-                UpdateCurrentPlatformText(currentPlatform);
-                bool isEpic = currentPlatform == "Epic";
-                EpicSettingsSection.Visibility   = isEpic ? Visibility.Visible : Visibility.Collapsed;
-
-                if (isEpic) RefreshEpicStatus();
-
-                AlwaysRunAsAdminToggle.IsOn = config.AlwaysRunAsAdmin;
-
-                LoadMainPlatformUI(config);
+            }
+            finally
+            {
+                _isLoadingSettings = false;
+                _hasChanges = false;
+                _autoSaveTimer.Stop();
             }
         }
 
@@ -251,20 +261,6 @@ namespace AmongUsModManager.Pages
             if (normalizedPath.IndexOf("\\Epic Games\\", StringComparison.OrdinalIgnoreCase) >= 0)
                 return "Epic";
             return "Manual";
-        }
-
-        private void UpdateCurrentPlatformText(string platform)
-        {
-            string platformLabel = platform switch
-            {
-                "Epic"    => "Epic Games",
-                "Steam"   => "Steam",
-                "MSStore" => "Microsoft Store",
-                "Itch"    => "itch.io",
-                "Manual"  => LocalizationService.Get("Settings_Manual"),
-                _         => LocalizationService.Get("Settings_NotSet")
-            };
-            CurrentPlatformText.Text = $"{LocalizationService.Get("Settings_CurrentPlatform")} {platformLabel}";
         }
 
         private void PlatformComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -311,74 +307,15 @@ namespace AmongUsModManager.Pages
 
             ExecuteSave();
             LogService.Info("SettingsPage", $"既定プラットフォームを変更: {tag}");
-
-            EpicSettingsSection.Visibility = tag == "Epic" ? Visibility.Visible : Visibility.Collapsed;
-            UpdateCurrentPlatformText(tag);
-            if (tag == "Epic") RefreshEpicStatus();
-        }
-
-        private void RefreshEpicStatus()
-        {
-            var config = ConfigService.Load();
-            EpicStatusText.Text = EpicLoginService.IsLoggedIn(config)
-                ? string.Format(LocalizationService.Get("Account_EpicLoggedIn"), config.EpicDisplayName)
-                : LocalizationService.Get("Account_EpicLoginRequired");
-        }
-
-        private void EpicAccount_Click(object sender, RoutedEventArgs e)
-        {
-            if (App.MainWindowInstance is MainWindow window)
-                window.NavigateToPendingPage("Account");
         }
 
         private void AlwaysRunAsAdminToggle_Toggled(object sender, RoutedEventArgs e)
         {
+            if (_isLoadingSettings) return;
             var config = ConfigService.Load();
             config.AlwaysRunAsAdmin = AlwaysRunAsAdminToggle.IsOn;
             ConfigService.Save(config);
             LogService.Info("SettingsPage", $"AlwaysRunAsAdmin: {config.AlwaysRunAsAdmin}");
-        }
-
-        public bool HasUnsavedChanges()
-        {
-            var config = ConfigService.Load();
-            if (config == null) return false;
-
-            if (VanillaPaths.Count != (config.VanillaPaths?.Count ?? 0)) return true;
-
-            for (int i = 0; i < VanillaPaths.Count; i++)
-            {
-                if (config.VanillaPaths != null && (VanillaPaths[i].Name != config.VanillaPaths[i].Name ||
-                    VanillaPaths[i].Path != config.VanillaPaths[i].Path ||
-                    VanillaPaths[i].Platform != config.VanillaPaths[i].Platform))
-                    return true;
-            }
-
-            if (ModDataPathTextBox.Text != (config.ModDataPath ?? string.Empty)) return true;
-
-            return _hasChanges;
-        }
-
-        public void ShowUnsavedWarning(string tag)
-        {
-            _pendingTag = tag;
-            UnsavedChangesBar.IsOpen = true;
-        }
-
-        private void SaveAndExit_Click(object sender, RoutedEventArgs e)
-        {
-            ExecuteSave();
-            UnsavedChangesBar.IsOpen = false;
-            if (App.MainWindowInstance is MainWindow mw)
-                mw.NavigateToPendingPage(_pendingTag);
-        }
-
-        private void SaveButton_Click(object sender, RoutedEventArgs e)
-        {
-            ExecuteSave();
-            StatusMessage.Text = LocalizationService.Get("Settings_Saved");
-            StatusMessage.Foreground = new Microsoft.UI.Xaml.Media.SolidColorBrush(Windows.UI.Color.FromArgb(255, 0, 128, 0));
-            SetHasChanges(false);
         }
 
         private void ExecuteSave()
@@ -419,7 +356,6 @@ namespace AmongUsModManager.Pages
             if (App.MainWindowInstance is MainWindow mw)
                 mw.ReapplyTheme();
 
-            UnsavedChangesBar.IsOpen = false;
             SetHasChanges(false);
         }
 
@@ -592,6 +528,7 @@ namespace AmongUsModManager.Pages
 
         private void MinimizeToTrayToggle_Toggled(object sender, RoutedEventArgs e)
         {
+            if (_isLoadingSettings) return;
             TrayHintText.Visibility = MinimizeToTrayToggle.IsOn ? Visibility.Visible : Visibility.Collapsed;
             var config = ConfigService.Load();
             config.MinimizeToTray = MinimizeToTrayToggle.IsOn;

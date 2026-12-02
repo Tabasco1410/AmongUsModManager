@@ -80,7 +80,7 @@
                 <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
                         BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
                         BorderThickness="1" CornerRadius="8" Padding="20,16">
-                    <Grid ColumnDefinitions="*,*,Auto" ColumnSpacing="20">
+                    <Grid ColumnDefinitions="*" ColumnSpacing="20">
                         <StackPanel Spacing="4">
                             <TextBlock x:Name="LaunchStatusTitle" FontSize="14" FontWeight="SemiBold"/>
                             <TextBlock x:Name="LaunchStatusTargetLabel" FontSize="11"
@@ -90,18 +90,6 @@
                             <TextBlock x:Name="LaunchStatusPath" FontSize="11"
                                        Foreground="{ThemeResource TextFillColorTertiaryBrush}"
                                        TextTrimming="CharacterEllipsis"/>
-                        </StackPanel>
-                        <StackPanel Grid.Column="1" Spacing="4">
-                            <TextBlock x:Name="LaunchStatusMethodLabel" FontSize="11"
-                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-                            <TextBlock x:Name="LaunchStatusMethod" FontSize="13" TextWrapping="Wrap"/>
-                        </StackPanel>
-                        <StackPanel Grid.Column="2" Spacing="4">
-                            <TextBlock x:Name="LaunchStatusEpicLabel" FontSize="11"
-                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-                            <TextBlock x:Name="LaunchStatusEpic" FontSize="13" TextWrapping="Wrap"/>
-                            <Button x:Name="LaunchStatusAccountButton"
-                                    Click="OpenAccountSettings_Click" Padding="10,4"/>
                         </StackPanel>
                     </Grid>
                 </Border>

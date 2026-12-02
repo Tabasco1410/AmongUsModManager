@@ -83,7 +83,7 @@ namespace AmongUsModManager.Models.Services
         }
 
         public static async Task<SupportTicketThread> GetThreadAsync(
-            string ticketId, DateTime? lastKnownUpdatedAt = null)
+            string ticketId, DateTime? lastKnownUpdatedAt = null, bool forceRefresh = false)
         {
             ValidateTicketId(ticketId);
             var session = await GetSessionAsync();
@@ -91,7 +91,8 @@ namespace AmongUsModManager.Models.Services
             using var ticketDocument = await GetDocumentAsync(session.IdToken, ticketPath);
             var ticket = ParseTicket(ticketId, ticketDocument.RootElement);
 
-            if (lastKnownUpdatedAt.HasValue && ticket.UpdatedAt <= lastKnownUpdatedAt.Value)
+            if (!forceRefresh && lastKnownUpdatedAt.HasValue
+                && ticket.UpdatedAt <= lastKnownUpdatedAt.Value)
             {
                 return new SupportTicketThread
                 {

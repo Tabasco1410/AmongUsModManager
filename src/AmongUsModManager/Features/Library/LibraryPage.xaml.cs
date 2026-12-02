@@ -25,9 +25,6 @@ namespace AmongUsModManager.Pages
         private static List<VanillaPathInfo>? _lastLoadedMods;
         private static DateTime _lastLoadedAt = DateTime.MinValue;
 
-        // ③ グリッド/リスト切り替え状態
-        private bool _isListMode = false;
-
         public LibraryPage()
         {
             this.InitializeComponent();
@@ -45,8 +42,6 @@ namespace AmongUsModManager.Pages
             VersionIssueBar.Title         = LocalizationService.Get("Library_VersionIssueTitle");
             VersionIssueBar.Message       = LocalizationService.Get("Library_VersionIssueMsg");
             VersionIssueActionBtn.Content = LocalizationService.Get("Library_VersionIssueBtn");
-            ToolTipService.SetToolTip(GridModeBtn, LocalizationService.Get("Library_GridViewTooltip"));
-            ToolTipService.SetToolTip(ListModeBtn, LocalizationService.Get("Library_ListViewTooltip"));
             UpdateProgressDialog.Title          = LocalizationService.Get("Library_UpdateDialogTitle");
             UpdateProgressDialog.CloseButtonText = LocalizationService.Get("Common_Close");
         }
@@ -86,9 +81,6 @@ namespace AmongUsModManager.Pages
 
             _displayMods = new ObservableCollection<VanillaPathInfo>(mods);
             LibraryGridView.ItemsSource = _displayMods;
-
-            // ③ 表示モードを復元
-            RestoreViewMode(config);
 
             await ConfirmExactMatchLinksAsync(config, mods);
 
@@ -967,50 +959,6 @@ namespace AmongUsModManager.Pages
                 await new ContentDialog { Title = "共有コード", Content = content, CloseButtonText = "閉じる", XamlRoot = this.XamlRoot }.ShowAsync();
             }
             catch (Exception ex) { await ShowError("エラー", "共有コードの生成に失敗しました: " + ex.Message); }
-        }
-
-        // ③ グリッド/リスト切り替え（状態保存付き）
-        private void GridModeBtn_Click(object sender, RoutedEventArgs e)
-        {
-            _isListMode = false;
-            ApplyGridMode();
-            SaveViewMode();
-        }
-
-        private void ListModeBtn_Click(object sender, RoutedEventArgs e)
-        {
-            _isListMode = true;
-            ApplyListMode();
-            SaveViewMode();
-        }
-
-        private void ApplyGridMode()
-        {
-            var style = new Style(typeof(GridViewItem));
-            style.Setters.Add(new Setter(HorizontalContentAlignmentProperty, HorizontalAlignment.Center));
-            LibraryGridView.ItemContainerStyle = style;
-        }
-
-        private void ApplyListMode()
-        {
-            var style = new Style(typeof(GridViewItem));
-            style.Setters.Add(new Setter(HorizontalContentAlignmentProperty, HorizontalAlignment.Stretch));
-            style.Setters.Add(new Setter(MinWidthProperty, 600.0));
-            LibraryGridView.ItemContainerStyle = style;
-        }
-
-        private void RestoreViewMode(AppConfig config)
-        {
-            _isListMode = config.LibraryViewMode == "List";
-            if (_isListMode) ApplyListMode();
-            else ApplyGridMode();
-        }
-
-        private void SaveViewMode()
-        {
-            var config = ConfigService.Load();
-            config.LibraryViewMode = _isListMode ? "List" : "Grid";
-            ConfigService.Save(config);
         }
 
         // ④ 並び替え後のキャッシュも即時更新

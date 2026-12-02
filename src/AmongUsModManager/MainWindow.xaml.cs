@@ -60,7 +60,6 @@ namespace AmongUsModManager
             }
 
             CheckAppUpdateForPaneAsync();
-            CheckEpicLoginForNotification();
 
             // 起動時にバックグラウンドでニュース未読数を取得してバッジに反映
             _ = PrefetchNewsUnreadCountAsync();
@@ -335,19 +334,6 @@ namespace AmongUsModManager
             }
         }
 
-        private void CheckEpicLoginForNotification()
-        {
-            var config = ConfigService.Load();
-            if (config?.Platform != "Epic" || EpicLoginService.IsLoggedIn(config)) return;
-
-            NotificationService.Push(
-                "Epicアカウントが未連携です",
-                "Epic版を起動するには、アカウント画面でEpicにログインしてください。",
-                NotificationKind.Warning,
-                tag: "epic_login");
-            LogService.Warn("MainWindow", "Epicアカウントが未連携です");
-        }
-
         private void AppUpdatePaneBtn_Click(object sender, RoutedEventArgs e)
         {
             if (!string.IsNullOrEmpty(_appUpdateUrl))
@@ -425,11 +411,6 @@ namespace AmongUsModManager
                 LogService.Warn("MainWindow", $"セットアップ/チュートリアル中のためページを移動できません: {tag}");
                 DispatcherQueue.TryEnqueue(() => NavView.SelectedItem = null);
                 return;
-            }
-
-            if (ContentFrame.Content is SettingsPage sp && tag != "Settings")
-            {
-                if (sp.HasUnsavedChanges()) { sp.ShowUnsavedWarning(tag); return; }
             }
 
             NavigateToPendingPage(tag);

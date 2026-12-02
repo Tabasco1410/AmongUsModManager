@@ -201,10 +201,10 @@ namespace AmongUsModManager.Pages
 
         private async void RefreshTickets_Click(object sender, RoutedEventArgs e)
         {
-            await RefreshSelectedThreadAsync(showStatus: true);
+            await RefreshSelectedThreadAsync(showStatus: true, forceMessages: true);
         }
 
-        private async Task RefreshSelectedThreadAsync(bool showStatus)
+        private async Task RefreshSelectedThreadAsync(bool showStatus, bool forceMessages = false)
         {
             if (_isRefreshing || TicketsList.SelectedItem is not SupportTicketReference ticket)
                 return;
@@ -216,7 +216,8 @@ namespace AmongUsModManager.Pages
                 DateTime? lastKnownUpdatedAt = _selectedThreadId == ticket.TicketId
                     ? _lastThreadUpdatedAt
                     : null;
-                var thread = await SupportService.GetThreadAsync(ticket.TicketId, lastKnownUpdatedAt);
+                var thread = await SupportService.GetThreadAsync(
+                    ticket.TicketId, lastKnownUpdatedAt, forceRefresh: forceMessages);
                 if (TicketsList.SelectedItem is not SupportTicketReference selected
                     || selected.TicketId != ticket.TicketId)
                     return;
@@ -275,7 +276,7 @@ namespace AmongUsModManager.Pages
                 await SupportService.ReplyAsync(ticket.TicketId, message);
                 ReplyBox.Text = "";
                 ThreadStatusText.Text = LocalizationService.Get("Contact_ReplySuccess");
-                await RefreshSelectedThreadAsync(showStatus: true);
+                await RefreshSelectedThreadAsync(showStatus: true, forceMessages: true);
             }
             catch (Exception ex)
             {
