@@ -7,7 +7,7 @@
       { "id": "basics-platforms", "question": "どのプラットフォームのAmong Usに対応していますか？", "answer": "Steam、Epic Games、Microsoft Store、itch.io版に対応しています。Among Us.exeがあるフォルダを手動登録して使うこともできます。ストアやフォルダによっては、アクセス権の設定が必要な場合があります。" },
       { "id": "basics-mods", "question": "Modを使わずに通常版のAmong Usを起動できますか？", "answer": "はい。通常版のゲームフォルダを登録しておき、ホーム画面のゲーム選択欄からそのフォルダを選んで起動してください。Modのインストール先は通常版とは別フォルダにすることをおすすめします。" },
       { "id": "basics-version", "question": "アプリとゲームのバージョンはどこで確認できますか？", "answer": "アプリのバージョンはウィンドウ上部に表示されます。登録したModのタグはホーム画面や[ライブラリ](app:Library)で確認できます。Among Us本体の実際のバージョンは、このアプリでは正確に表示・照合しないため、SteamやEpic Gamesなどの各プラットフォーム側で確認してください。" },
-      { "id": "basics-restart", "question": "設定を変更したあと、アプリやゲームの再起動は必要ですか？", "answer": "設定画面に保存ボタンや未保存の変更表示がある場合は、保存してから移動してください。テーマや一部の起動設定はすぐ反映されますが、ゲームのファイルを入れ替えた場合は、ゲームを終了してから起動し直してください。アプリ全体の再起動が必要な設定は、画面の案内に従ってください。" }
+      { "id": "basics-restart", "question": "設定を変更したあと、アプリやゲームの再起動は必要ですか？", "answer": "設定は変更すると自動で保存されます。テーマなどはすぐ反映されます。ゲームのファイルを入れ替えた場合は、ゲームを終了してから起動し直してください。アプリ全体の再起動が必要な設定は、画面の案内に従ってください。" }
     ]
   },
   {
@@ -26,12 +26,10 @@
     "id": "launch",
     "title": "起動・Steam・Epic",
     "questions": [
-      { "id": "launch-login", "question": "SteamやEpic Gamesへのログインは必要ですか？", "answer": "アプリにSteamアカウントを連携する必要はありません。Steam版の起動やオンライン機能にはSteamクライアントへのログインが必要な場合があります。Epic版はEpic Games Launcher経由ならLauncher側でログインし、直接起動する場合は[アカウント設定](app:Account)からEpicにログインしてください。" },
-      { "id": "launch-route", "question": "アプリからゲームを起動すると、どのランチャーを経由しますか？", "answer": "選択したゲームフォルダとプラットフォームに応じて起動します。Epic版は設定によりEpic Games Launcher経由または直接起動を選べます。それ以外は、選択したフォルダのAmong Us.exeを起動します。" },
-      { "id": "launch-epic", "question": "Epic Games Launcher経由と直接起動の違いは何ですか？", "answer": "Launcher経由ではEpic Games Launcherがゲームを起動するため、Epic側でのログインや起動処理を利用できます。直接起動ではアプリに保存したEpicログイン情報を使ってゲームを起動します。直接起動にはアプリ内でEpicアカウントへのログインが必要です。うまく起動しない場合はLauncher経由をお試しください。" },
-      { "id": "launch-epic-setting", "question": "Epic Gamesのランチャー起動設定はどこで変更できますか？", "answer": "[設定](app:Settings)でメインプラットフォームをEpic Gamesにすると、Epic Gamesの起動方法を選ぶ設定が表示されます。Launcher経由と直接起動を切り替え、必要に応じてEpicへのログイン状態も確認してください。" },
-      { "id": "launch-status", "question": "EpicやSteamのアカウント状態が未連携でもプレイできますか？", "answer": "Steamアカウントをこのアプリに連携する機能は不要です。Steam版はSteamクライアント側のログイン状態に従います。Epic版はLauncher経由ならLauncher側のログイン、直接起動ならアプリに保存したEpicアカウント情報が必要です。" },
-      { "id": "launch-fail", "question": "ゲームが起動しないときは何を確認すればいいですか？", "answer": "選択中のフォルダに`Among Us.exe`があるか、フォルダのプラットフォーム設定が正しいか、ゲームがすでに起動していないかを確認してください。Epic版では選択した起動方法に応じてEpic Games Launcherまたはアプリ内のEpicログイン状態も確認します。Modの互換性やアクセス権に問題がないか確認し、通常版でも起動するか試してください。詳しいエラーはログファイルで確認し、必要なら[お問い合わせ](app:Contact)からご連絡ください。" }
+      { "id": "launch-login", "question": "SteamやEpic Gamesへのログインは必要ですか？", "answer": "アプリにSteamアカウントを連携する必要はありません。Steam版の起動やオンライン機能にはSteamクライアントへのログインが必要な場合があります。Epic版はEpic Games Launcherにログインして起動してください。" },
+      { "id": "launch-route", "question": "Epic版Among Usはどこから起動しますか？", "answer": "Epic Games Launcherを開き、ライブラリからAmong Usを起動してください。Steam版などは、アプリのホーム画面で登録したゲームフォルダを選んで起動できます。" },
+      { "id": "launch-status", "question": "SteamやEpic Gamesにログインしていなくてもプレイできますか？", "answer": "Steam版はSteamクライアント、Epic版はEpic Games Launcherのログイン状態に従います。各プラットフォームのアカウントにログインしてから起動してください。" },
+      { "id": "launch-fail", "question": "ゲームが起動しないときは何を確認すればいいですか？", "answer": "選択中のフォルダに`Among Us.exe`があるか、フォルダのプラットフォーム設定が正しいか、ゲームがすでに起動していないかを確認してください。Epic版はEpic Games Launcherにログインして、Launcherから起動してください。Modの互換性やアクセス権に問題がないか確認し、通常版でも起動するか試してください。詳しいエラーはログファイルで確認し、必要なら[お問い合わせ](app:Contact)からご連絡ください。" }
     ]
   },
   {
@@ -99,11 +97,11 @@
     "id": "settings",
     "title": "設定・データ・プライバシー",
     "questions": [
-      { "id": "settings-save", "question": "設定はどのように保存されますか？", "answer": "基本設定は `%APPDATA%\\AmongUsModManager\\settings.aumanager` に保存されます。設定画面で保存ボタンが表示されている変更は、ページを離れる前に保存してください。GitHubのトークンなど、一部の認証情報は設定とは別に扱われます。" },
+      { "id": "settings-save", "question": "設定はどのように保存されますか？", "answer": "基本設定は `%APPDATA%\\AmongUsModManager\\settings.aumanager` に保存され、変更すると自動で保存されます。GitHubのトークンなど、一部の認証情報は設定とは別に扱われます。" },
       { "id": "settings-backup", "question": "設定や登録情報をバックアップ・復元するには？", "answer": "設定画面に設定全体のエクスポート／復元機能はありません。アプリを終了してから `%APPDATA%\\AmongUsModManager\\settings.aumanager` を安全な場所にコピーし、復元時はアプリを終了した状態でファイルを戻してください。認証情報はWindowsの資格情報保管庫など別の場所に保存されるため、このファイルだけでは完全なバックアップになりません。設定ファイルにはトークンなどが含まれる場合があるため、他人に送らないでください。" },
       { "id": "settings-tray", "question": "Windows起動時の自動起動やトレイ常駐はどう動作しますか？", "answer": "[設定](app:Settings)でWindows起動時の自動起動を有効にできます。「最小化して起動」は自動起動が有効な場合に使えます。「閉じるとトレイに最小化」を有効にすると、ウィンドウを閉じてもアプリは終了せず、トレイアイコンから再表示できます。終了する場合はトレイメニューの終了操作を使ってください。" },
       { "id": "settings-notifications", "question": "更新通知やお知らせの通知を止めるには？", "answer": "[設定](app:Settings)の通知項目で、Mod更新・アプリ更新・お知らせの通知を個別にオフにしてください。通知を止めても、更新そのものや更新情報の確認が無効になるとは限りません。" },
-      { "id": "settings-data", "question": "アプリが外部サービスへ送信する情報は何ですか？", "answer": "更新情報やModのリリース確認ではGitHubにアクセスし、Epicのログインや直接起動を使う場合はEpic Gamesと通信します。お問い合わせを送信した場合は、入力した件名・カテゴリ・本文とアプリのバージョンがサポートサービスに送信されます。ログファイルを自動で問い合わせに添付することはありません。GitHubやEpicとの連携を使う場合は、それぞれの認可画面とプライバシー方針も確認してください。" },
+      { "id": "settings-data", "question": "アプリが外部サービスへ送信する情報は何ですか？", "answer": "更新情報やModのリリース確認ではGitHubにアクセスします。お問い合わせを送信した場合は、入力した件名・カテゴリ・本文とアプリのバージョンがサポートサービスに送信されます。ログファイルを自動で問い合わせに添付することはありません。GitHubと連携する場合は、認可画面とプライバシー方針も確認してください。" },
       { "id": "settings-remove", "question": "アプリを削除すると設定やゲームフォルダのデータも消えますか？", "answer": "ゲームのインストール先やModデータの保存先はアプリ本体とは別のフォルダなので、アプリを削除しても通常は自動で消えません。設定やログが `%APPDATA%\\AmongUsModManager` に残る場合があります。完全に削除したい場合は、必要なバックアップを取ったうえで、対象フォルダやWindowsの資格情報保管庫に残っている認証情報を個別に確認してください。" }
     ]
   },

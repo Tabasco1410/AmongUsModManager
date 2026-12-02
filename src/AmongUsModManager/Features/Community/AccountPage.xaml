@@ -23,51 +23,6 @@
             <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
                     BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
                     BorderThickness="1" CornerRadius="8" Padding="24,18">
-                <StackPanel Spacing="12">
-                    <StackPanel Orientation="Horizontal" Spacing="12">
-                        <FontIcon Glyph="&#xE83B;" FontSize="24"
-                                  Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
-                                  VerticalAlignment="Center"/>
-                        <StackPanel>
-                            <TextBlock Text="Epic Games" FontSize="16" FontWeight="SemiBold"/>
-                            <TextBlock x:Name="EpicDescription" FontSize="12" TextWrapping="Wrap"
-                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-                        </StackPanel>
-                    </StackPanel>
-                    <Border x:Name="EpicStatusBadge"
-                            Background="{ThemeResource SystemFillColorNeutralBackgroundBrush}"
-                            CornerRadius="6" Padding="12,8">
-                        <StackPanel Orientation="Horizontal" Spacing="8">
-                            <FontIcon x:Name="EpicStatusIcon" Glyph="&#xE783;" FontSize="16"
-                                      VerticalAlignment="Center"/>
-                            <TextBlock x:Name="EpicStatusText" FontSize="13" VerticalAlignment="Center"
-                                       Foreground="{ThemeResource TextFillColorPrimaryBrush}"/>
-                        </StackPanel>
-                    </Border>
-                    <Border x:Name="EpicProfilePanel" Visibility="Collapsed"
-                            Background="{ThemeResource LayerFillColorDefaultBrush}"
-                            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                            BorderThickness="1" CornerRadius="6" Padding="14,12">
-                        <StackPanel Spacing="6">
-                            <TextBlock x:Name="EpicDisplayNameText" FontSize="15" FontWeight="SemiBold"/>
-                            <TextBlock x:Name="EpicAccountIdText" FontSize="12" FontFamily="Consolas"
-                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-                        </StackPanel>
-                    </Border>
-                    <StackPanel x:Name="EpicLoginPanel" Spacing="8">
-                        <TextBlock x:Name="EpicLoginStatusText" FontSize="12" TextWrapping="Wrap"
-                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-                        <Button x:Name="EpicLoginBtn" Style="{StaticResource AccentButtonStyle}"
-                                Click="EpicLogin_Click" Padding="16,8"/>
-                    </StackPanel>
-                    <Button x:Name="EpicLogoutBtn" Visibility="Collapsed"
-                            Click="EpicLogout_Click" Padding="14,7"/>
-                </StackPanel>
-            </Border>
-
-            <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                    BorderThickness="1" CornerRadius="8" Padding="24,18">
                 <StackPanel Spacing="14">
                     <StackPanel Orientation="Horizontal" Spacing="12">
                         <FontIcon Glyph="&#xE943;" FontSize="24"

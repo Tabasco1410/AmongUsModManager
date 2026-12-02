@@ -27,26 +27,16 @@
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
-            <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <InfoBar x:Name="UnsavedChangesBar"
-                 Grid.Row="0"
-                 IsOpen="False"
-                 Severity="Warning">
-            <InfoBar.ActionButton>
-                <Button x:Name="SaveAndExitButton" Click="SaveAndExit_Click" Style="{StaticResource AccentButtonStyle}"/>
-            </InfoBar.ActionButton>
-        </InfoBar>
-
-        <StackPanel Grid.Row="1" Margin="24,16,24,8" Spacing="3">
+        <StackPanel Grid.Row="0" Margin="24,16,24,8" Spacing="3">
             <TextBlock x:Name="SettingsPageTitle" FontSize="28" FontWeight="SemiBold"/>
             <TextBlock x:Name="SettingsPageSubtitle" FontSize="12"
                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                        TextWrapping="Wrap"/>
         </StackPanel>
 
-        <Grid Grid.Row="2">
+        <Grid Grid.Row="1">
             <ScrollViewer x:Name="SettingsScrollViewer"
                           VerticalScrollBarVisibility="Auto"
                           HorizontalScrollBarVisibility="Disabled"
@@ -181,6 +171,9 @@
                                                 </DataTemplate>
                                             </ListView.ItemTemplate>
                                         </ListView>
+                                        <TextBlock x:Name="StatusMessage" FontSize="12"
+                                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                   TextWrapping="Wrap"/>
                                     </StackPanel>
                                 </Expander>
                             </StackPanel>
@@ -259,33 +252,6 @@
                             </StackPanel>
                         </Border>
 
-                        <!-- Epic Games -->
-                        <Border x:Name="EpicSettingsSection"
-                                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                                BorderThickness="1" CornerRadius="8" Padding="20,16">
-                            <StackPanel Spacing="12">
-                                <StackPanel Orientation="Horizontal" Spacing="10">
-                                    <FontIcon Glyph="&#xE83B;" FontSize="18" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" VerticalAlignment="Center"/>
-                                    <StackPanel>
-                                        <TextBlock x:Name="EpicSectionTitle" FontSize="15" FontWeight="SemiBold"/>
-                                        <TextBlock x:Name="CurrentPlatformText" FontSize="11"
-                                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-                                    </StackPanel>
-                                </StackPanel>
-                                <Border Background="{ThemeResource LayerFillColorDefaultBrush}"
-                                        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                                        BorderThickness="1" CornerRadius="6" Padding="14,12">
-                                    <StackPanel Spacing="10">
-                                        <TextBlock x:Name="EpicStatusText" FontSize="13" TextWrapping="Wrap"/>
-                                        <StackPanel Orientation="Horizontal">
-                                            <Button x:Name="EpicAccountBtn" Click="EpicAccount_Click" Padding="12,6"/>
-                                        </StackPanel>
-                                    </StackPanel>
-                                </Border>
-                            </StackPanel>
-                        </Border>
-
                         <!-- ログ -->
                         <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
                                 BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
@@ -339,27 +305,5 @@
                 </Grid>
             </ScrollViewer>
             </Grid>
-
-        <!-- 保存バー (変更あり時のみ表示) -->
-        <Border Grid.Row="3"
-                x:Name="SaveBar"
-                Visibility="Collapsed"
-                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                BorderThickness="0,1,0,0"
-                Padding="24,12">
-            <Grid ColumnDefinitions="*, Auto" ColumnSpacing="12">
-                <TextBlock x:Name="StatusMessage"
-                           Grid.Column="0"
-                           VerticalAlignment="Center"
-                           FontSize="13"
-                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-                <Button x:Name="SaveButton"
-                        Grid.Column="1"
-                        Click="SaveButton_Click"
-                        Style="{StaticResource AccentButtonStyle}"
-                        Padding="16,8"/>
-            </Grid>
-        </Border>
     </Grid>
 </Page>

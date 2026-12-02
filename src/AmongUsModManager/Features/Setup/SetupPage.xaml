@@ -107,38 +107,13 @@
                     </StackPanel>
                 </Border>
 
-                <Border x:Name="EpicLoginInfoPanel"
-                        Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                        BorderThickness="1" CornerRadius="8" Padding="20,16"
-                        Visibility="Collapsed">
-                    <StackPanel Spacing="10">
-                        <TextBlock x:Name="EpicLoginStepTitle"
-                                   FontSize="13" FontWeight="SemiBold"/>
-                        <TextBlock x:Name="EpicLoginStepDescription"
-                                   FontSize="12" TextWrapping="Wrap"
-                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-                        <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
-                            <FontIcon x:Name="EpicStatusIcon" Glyph="&#xE7BA;" FontSize="18"
-                                      VerticalAlignment="Center"/>
-                            <TextBlock x:Name="EpicStatusText" FontSize="12" TextWrapping="Wrap"
-                                       VerticalAlignment="Center"
-                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-                        </StackPanel>
-                        <Button x:Name="EpicLoginInSetupBtn"
-                                Click="EpicLoginInSetup_Click"
-                                Style="{StaticResource AccentButtonStyle}"
-                                HorizontalAlignment="Stretch" Padding="12,8"/>
-                    </StackPanel>
-                </Border>
-
                 <Border x:Name="GitHubLoginPanel"
                         Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
                         BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
                         BorderThickness="1" CornerRadius="8" Padding="20,16"
                         Visibility="Collapsed">
                     <StackPanel Spacing="10">
-                        <TextBlock Text="⑤ GitHub アカウントと連携（省略可）"
+                        <TextBlock Text="④ GitHub アカウントと連携（省略可）"
                                    FontSize="13" FontWeight="SemiBold"/>
                         <TextBlock FontSize="12" TextWrapping="Wrap"
                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}">

@@ -60,9 +60,6 @@ namespace AmongUsModManager.Pages
             LaunchBtn.Content             = LocalizationService.Get("Home_LaunchBtn");
             LaunchStatusTitle.Text        = LocalizationService.Get("Home_StatusTitle");
             LaunchStatusTargetLabel.Text  = LocalizationService.Get("Home_StatusTarget");
-            LaunchStatusMethodLabel.Text  = LocalizationService.Get("Home_StatusMethod");
-            LaunchStatusEpicLabel.Text    = LocalizationService.Get("Home_StatusEpicAccount");
-            LaunchStatusAccountButton.Content = LocalizationService.Get("Home_StatusAccountSettings");
             ReleaseSectionTitle.Text      = LocalizationService.Get("Home_ReleaseSectionTitle");
             ReleaseSectionSubtitle.Text   = LocalizationService.Get("Home_ReleaseSectionSubtitle");
             ReleaseInfoRefreshBtn.Content = LocalizationService.Get("Home_ForceRefresh");
@@ -154,10 +151,8 @@ namespace AmongUsModManager.Pages
             if (await ShowNewSettingsAnnouncementAsync())
                 return;
             await CheckAppUpdatePopupAsync();
-            await LoadReleaseInfoAsync();
-
             LogService.Debug("HomePage", "すべてのModリリース一覧を自動的にロード中");
-            await LoadAllReleasesAsync();
+            await Task.WhenAll(LoadReleaseInfoAsync(), LoadAllReleasesAsync());
             LogService.Debug("HomePage", "初期化処理が完了しました");
         }
 
@@ -228,25 +223,10 @@ namespace AmongUsModManager.Pages
 
         private void RefreshLaunchOverview()
         {
-            var config = ConfigService.Load();
             var selected = (ModSelector.SelectedItem as ComboBoxItem)?.Tag as VanillaPathInfo;
-            string platform = !string.IsNullOrEmpty(selected?.Platform)
-                ? selected.Platform
-                : config.Platform;
 
             LaunchStatusTarget.Text = selected?.Name ?? LocalizationService.Get("Home_NoGameFolder");
             LaunchStatusPath.Text = selected?.Path ?? "";
-            LaunchStatusMethod.Text = platform switch
-            {
-                "Epic" => LocalizationService.Get("Home_StatusEpicDirect"),
-                "Steam" => LocalizationService.Get("Home_StatusSteamDirect"),
-                _ => LocalizationService.Get("Home_StatusDirect")
-            };
-
-            LaunchStatusEpic.Text = EpicLoginService.IsLoggedIn(config)
-                ? string.Format(LocalizationService.Get("Account_EpicLoggedIn"), config.EpicDisplayName)
-                : LocalizationService.Get("Account_EpicNotLoggedIn");
-
         }
 
         private void ShowNextBanner()
@@ -363,6 +343,17 @@ namespace AmongUsModManager.Pages
                 ? selectedInfo.Platform
                 : config.Platform;
             RefreshLaunchOverview();
+            if (folderPlatform == "Epic")
+            {
+                await new ContentDialog
+                {
+                    Title = "Epic Games",
+                    Content = "Epic版のAmong UsはEpic Games Launcherから起動してください。",
+                    CloseButtonText = LocalizationService.Get("Common_Close"),
+                    XamlRoot = XamlRoot
+                }.ShowAsync();
+                return;
+            }
 
             if (folderPlatform == "Steam")
             {
@@ -418,96 +409,33 @@ namespace AmongUsModManager.Pages
 
             try
             {
-                if (folderPlatform == "Epic")
+                string bepinexDll2 = Path.Combine(path, "BepInEx", "core", "BepInEx.Unity.IL2CPP.dll");
+                string dotnetDir2 = Path.Combine(path, "dotnet");
+                string coreclrPath2 = Path.Combine(path, "dotnet", "coreclr.dll");
+
+                var argParts2 = new List<string>();
+                if (File.Exists(bepinexDll2))
                 {
-                    if (!EpicLoginService.IsLoggedIn(config))
-                    {
-                        var loginPrompt = new ContentDialog
-                        {
-                            Title = "Epicアカウント連携が必要です",
-                            Content = "Epic版を起動するには、先にアカウント画面でEpicにログインしてください。",
-                            PrimaryButtonText = LocalizationService.Get("Account_EpicLoginBtn"),
-                            CloseButtonText = LocalizationService.Get("Common_Cancel"),
-                            DefaultButton = ContentDialogButton.Primary,
-                            XamlRoot = XamlRoot
-                        };
-                        if (await loginPrompt.ShowAsync() != ContentDialogResult.Primary)
-                        {
-                            ResetLaunchButton();
-                            return;
-                        }
-
-                        var completion = new TaskCompletionSource<EpicLoginResult>(
-                            TaskCreationOptions.RunContinuationsAsynchronously);
-                        var loginWindow = new EpicLoginWindow(result =>
-                            DispatcherQueue.TryEnqueue(() => completion.TrySetResult(result)));
-                        loginWindow.AppWindow.Resize(new Windows.Graphics.SizeInt32(500, 700));
-                        loginWindow.Activate();
-                        var loginResult = await completion.Task;
-                        if (!loginResult.Success)
-                        {
-                            ResetLaunchButton();
-                            if (!loginResult.Error.Contains("キャンセル", StringComparison.Ordinal))
-                                await new ContentDialog
-                                {
-                                    Title = "Epicログイン失敗",
-                                    Content = loginResult.Error,
-                                    CloseButtonText = "OK",
-                                    XamlRoot = XamlRoot
-                                }.ShowAsync();
-                            return;
-                        }
-                    }
-
-                    LogService.Info("HomePage", $"Epic版Modを登録フォルダから直接起動: {path}");
-                    LaunchBtn.Content = "Epic認証を確認して起動中...";
-                    var epicResult = await EpicLoginService.LaunchDirectAsync(exe, path);
-                    if (!epicResult.Success)
-                    {
-                        LogService.Warn("HomePage", $"Epic直接起動に失敗: {epicResult.Error}");
-                        ResetLaunchButton();
-                        await new ContentDialog
-                        {
-                            Title = "起動エラー",
-                            Content = epicResult.Error,
-                            CloseButtonText = "OK",
-                            XamlRoot = this.XamlRoot
-                        }.ShowAsync();
-                        return;
-                    }
-                    _gameProcess = epicResult.Process;
-                    LogService.Info("HomePage", $"Epic直接起動成功 PID={_gameProcess?.Id}");
+                    DoorstopLaunchHelper.EnsureIgnoreDisableSwitch(path);
+                    argParts2.Add("--doorstop-enabled");
+                    argParts2.Add("true");
+                    argParts2.Add("--doorstop-target-assembly");
+                    argParts2.Add(DoorstopLaunchHelper.QuoteArg(bepinexDll2));
+                    argParts2.Add("--doorstop-clr-corlib-dir");
+                    argParts2.Add(DoorstopLaunchHelper.QuoteArg(dotnetDir2));
+                    argParts2.Add("--doorstop-clr-runtime-coreclr-path");
+                    argParts2.Add(DoorstopLaunchHelper.QuoteArg(coreclrPath2));
+                    LogService.Info("HomePage", $"Doorstop 引数を追加: {bepinexDll2}");
                 }
-                else
+
+                var psi = new ProcessStartInfo(exe)
                 {
-                    string bepinexDll2  = Path.Combine(path, "BepInEx", "core", "BepInEx.Unity.IL2CPP.dll");
-                    string dotnetDir2   = Path.Combine(path, "dotnet");
-                    string coreclrPath2 = Path.Combine(path, "dotnet", "coreclr.dll");
-
-                    var argParts2 = new List<string>();
-                    if (File.Exists(bepinexDll2))
-                    {
-                        EpicLoginService.EnsureDoorstopIgnoreSwitch(path);
-                        argParts2.Add("--doorstop-enabled");
-                        argParts2.Add("true");
-                        argParts2.Add("--doorstop-target-assembly");
-                        argParts2.Add(EpicLoginService.QuoteArgPublic(bepinexDll2));
-                        argParts2.Add("--doorstop-clr-corlib-dir");
-                        argParts2.Add(EpicLoginService.QuoteArgPublic(dotnetDir2));
-                        argParts2.Add("--doorstop-clr-runtime-coreclr-path");
-                        argParts2.Add(EpicLoginService.QuoteArgPublic(coreclrPath2));
-                        LogService.Info("HomePage", $"Doorstop 引数を追加: {bepinexDll2}");
-                    }
-
-                    var psi = new ProcessStartInfo(exe)
-                    {
-                        WorkingDirectory = path,
-                        UseShellExecute = true,
-                        Arguments = argParts2.Count > 0 ? string.Join(" ", argParts2) : ""
-                    };
-                    _gameProcess = Process.Start(psi);
-                    LogService.Info("HomePage", $"Among Us プロセス起動 PID={_gameProcess?.Id}");
-                }
+                    WorkingDirectory = path,
+                    UseShellExecute = true,
+                    Arguments = argParts2.Count > 0 ? string.Join(" ", argParts2) : ""
+                };
+                _gameProcess = Process.Start(psi);
+                LogService.Info("HomePage", $"Among Us プロセス起動 PID={_gameProcess?.Id}");
 
 
                 await Task.Delay(2000);
@@ -569,12 +497,6 @@ namespace AmongUsModManager.Pages
             }
 
             return null;
-        }
-
-        private void OpenAccountSettings_Click(object sender, RoutedEventArgs e)
-        {
-            if (App.MainWindowInstance is MainWindow window)
-                window.NavigateToPendingPage("Account");
         }
 
         private static ComboBoxItem MakeModSelectorItem(VanillaPathInfo info, string fallbackPlatform)
@@ -649,6 +571,7 @@ namespace AmongUsModManager.Pages
         private async Task LoadReleaseInfoAsync()
         {
             UpdateLoadingRing.IsActive = true;
+            ReleaseEmptyText.Text = LocalizationService.Get("Home_AllReleaseLoading");
             LogService.Info("HomePage", "リリース情報を取得開始します");
 
 
@@ -657,6 +580,9 @@ namespace AmongUsModManager.Pages
                 LogService.Debug("HomePage", "インストール済みリリース情報: キャッシュを使用");
                 var sorted0 = _releaseInfoCache.OrderByDescending(i => i.CanUpdate).ThenByDescending(i => i.CanInstall).ToList();
                 ReleaseListView.ItemsSource = sorted0;
+                ReleaseEmptyText.Text = sorted0.Count == 0
+                    ? LocalizationService.Get("Home_ReleaseEmpty")
+                    : "";
                 ReleaseEmptyText.Visibility = sorted0.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
                 UpdateLoadingRing.IsActive = false;
                 UpdateReleaseInfoCacheUI();
@@ -664,77 +590,131 @@ namespace AmongUsModManager.Pages
             }
 
             var config = ConfigService.Load();
-            var items = new List<ReleaseItem>();
+            var mods = config?.VanillaPaths ?? new List<VanillaPathInfo>();
+            var currentModPaths = new HashSet<string>(
+                mods.Select(mod => mod.Path), StringComparer.OrdinalIgnoreCase);
+            var items = _releaseInfoCache != null
+                ? _releaseInfoCache
+                    .Where(item => item.OriginalMod != null
+                        && currentModPaths.Contains(item.OriginalMod.Path))
+                    .ToList()
+                : new List<ReleaseItem>();
+            var releaseTasks = mods.Select(LoadReleaseItemAsync)
+                .ToList();
 
-            if (config?.VanillaPaths != null)
+            while (releaseTasks.Count > 0)
             {
-                foreach (var mod in config.VanillaPaths)
+                var completedTask = await Task.WhenAny(releaseTasks);
+                releaseTasks.Remove(completedTask);
+                var item = await completedTask;
+                if (item != null)
                 {
-                    if (string.IsNullOrEmpty(mod.GitHubOwner) || string.IsNullOrEmpty(mod.GitHubRepo))
-                    {
-                        items.Add(MakeReleaseItem(mod, "未連携", Colors.Gray, Colors.Gray, false, false));
-                        continue;
-                    }
-                    try
-                    {
-                        var release = await ModReleaseService.GetLatestReleaseAsync(
-                            _http, mod.GitHubOwner, mod.GitHubRepo);
-                        if (release == null) continue;
-
-                        bool notInstalled = string.IsNullOrEmpty(mod.CurrentVersion);
-                        bool hasUpdate = !notInstalled && mod.CurrentVersion != "Unknown"
-                                           && release.tag_name != mod.CurrentVersion;
-                        LogService.Debug("HomePage", $"{mod.Name}: current={mod.CurrentVersion}, latest={release.tag_name}, hasUpdate={hasUpdate}");
-
-                        bool isUnknownVersion = mod.CurrentVersion == "Unknown";
-
-                        var ri = new ReleaseItem
-                        {
-                            ModName = mod.Name,
-                            LatestTag = release.tag_name,
-                            CurrentVersion = notInstalled ? "未インストール" : (isUnknownVersion ? "バージョン不明" : (mod.CurrentVersion ?? "不明")),
-                            PublishedAt = release.published_at?.ToString("yyyy/MM/dd") ?? "",
-                            ReleaseBody = release.body ?? "",
-                            DownloadUrl = release.assets?.FirstOrDefault()?.browser_download_url ?? "",
-                            IsPreRelease = release.prerelease,
-                            OriginalMod = mod,
-                            CanUpdate = hasUpdate && !notInstalled,
-                            CanInstall = notInstalled
-                        };
-                        if (notInstalled) { ri.BadgeText = "未インストール"; ri.BadgeColor = new SolidColorBrush(Colors.SteelBlue); ri.StatusColor = new SolidColorBrush(Colors.SteelBlue); }
-                        else if (isUnknownVersion) { ri.BadgeText = "バージョン不明"; ri.BadgeColor = new SolidColorBrush(Colors.SlateGray); ri.StatusColor = new SolidColorBrush(Colors.SlateGray); }
-                        else if (hasUpdate && release.prerelease) { ri.BadgeText = "プレリリース更新あり"; ri.BadgeColor = new SolidColorBrush(Colors.MediumPurple); ri.StatusColor = new SolidColorBrush(Colors.MediumPurple); }
-                        else if (hasUpdate) { ri.BadgeText = "更新あり"; ri.BadgeColor = new SolidColorBrush(Colors.DarkOrange); ri.StatusColor = new SolidColorBrush(Colors.Orange); }
-                        else { ri.BadgeText = "最新"; ri.BadgeColor = new SolidColorBrush(Colors.SeaGreen); ri.StatusColor = new SolidColorBrush(Colors.SeaGreen); }
-                        items.Add(ri);
-                    }
-                    catch (Exception ex)
-                    {
-                        LogService.Error("HomePage", $"{mod.Name} リリース取得エラー", ex);
-                        if (IsRateLimitError(ex))
-                        {
-                            ShowRateLimitBanner();
-                            items.Add(MakeReleaseItem(mod, "制限中", Colors.Orange, Colors.Orange, false, false));
-                        }
-                        else
-                        {
-                            items.Add(MakeReleaseItem(mod, "エラー", Colors.Tomato, Colors.Red, false, false));
-                        }
-                    }
+                    int existingIndex = items.FindIndex(existing =>
+                        string.Equals(existing.OriginalMod?.Path, item.OriginalMod?.Path,
+                            StringComparison.OrdinalIgnoreCase));
+                    if (existingIndex >= 0)
+                        items[existingIndex] = item;
+                    else
+                        items.Add(item);
                 }
+
+                var partialResults = items
+                    .OrderByDescending(i => i.CanUpdate)
+                    .ThenByDescending(i => i.CanInstall)
+                    .ToList();
+                ReleaseListView.ItemsSource = partialResults;
+                ReleaseEmptyText.Visibility = partialResults.Count == 0
+                    ? Visibility.Visible
+                    : Visibility.Collapsed;
             }
 
             var sorted = items.OrderByDescending(i => i.CanUpdate).ThenByDescending(i => i.CanInstall).ToList();
-
-
             _releaseInfoCache = sorted;
             _releaseInfoCachedAt = DateTime.Now;
 
             ReleaseListView.ItemsSource = sorted;
+            ReleaseEmptyText.Text = sorted.Count == 0
+                ? LocalizationService.Get("Home_ReleaseEmpty")
+                : "";
             ReleaseEmptyText.Visibility = sorted.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
             UpdateLoadingRing.IsActive = false;
             UpdateReleaseInfoCacheUI();
             LogService.Info("HomePage", $"リリース情報の取得が完了しました。{sorted.Count}件");
+        }
+
+        private async Task<ReleaseItem?> LoadReleaseItemAsync(VanillaPathInfo mod)
+        {
+            if (string.IsNullOrEmpty(mod.GitHubOwner) || string.IsNullOrEmpty(mod.GitHubRepo))
+                return MakeReleaseItem(mod, "未連携", Colors.Gray, Colors.Gray, false, false);
+
+            try
+            {
+                var release = await ModReleaseService.GetLatestReleaseAsync(
+                    _http, mod.GitHubOwner, mod.GitHubRepo);
+                if (release == null) return null;
+
+                bool notInstalled = string.IsNullOrEmpty(mod.CurrentVersion);
+                bool hasUpdate = !notInstalled && mod.CurrentVersion != "Unknown"
+                    && release.tag_name != mod.CurrentVersion;
+                bool isUnknownVersion = mod.CurrentVersion == "Unknown";
+                LogService.Debug("HomePage", $"{mod.Name}: current={mod.CurrentVersion}, latest={release.tag_name}, hasUpdate={hasUpdate}");
+
+                var item = new ReleaseItem
+                {
+                    ModName = mod.Name,
+                    LatestTag = release.tag_name,
+                    CurrentVersion = notInstalled ? "未インストール"
+                        : isUnknownVersion ? "バージョン不明" : (mod.CurrentVersion ?? "不明"),
+                    PublishedAt = release.published_at?.ToString("yyyy/MM/dd") ?? "",
+                    ReleaseBody = release.body ?? "",
+                    DownloadUrl = release.assets?.FirstOrDefault()?.browser_download_url ?? "",
+                    IsPreRelease = release.prerelease,
+                    OriginalMod = mod,
+                    CanUpdate = hasUpdate && !notInstalled,
+                    CanInstall = notInstalled
+                };
+                if (notInstalled)
+                {
+                    item.BadgeText = "未インストール";
+                    item.BadgeColor = new SolidColorBrush(Colors.SteelBlue);
+                    item.StatusColor = new SolidColorBrush(Colors.SteelBlue);
+                }
+                else if (isUnknownVersion)
+                {
+                    item.BadgeText = "バージョン不明";
+                    item.BadgeColor = new SolidColorBrush(Colors.SlateGray);
+                    item.StatusColor = new SolidColorBrush(Colors.SlateGray);
+                }
+                else if (hasUpdate && release.prerelease)
+                {
+                    item.BadgeText = "プレリリース更新あり";
+                    item.BadgeColor = new SolidColorBrush(Colors.MediumPurple);
+                    item.StatusColor = new SolidColorBrush(Colors.MediumPurple);
+                }
+                else if (hasUpdate)
+                {
+                    item.BadgeText = "更新あり";
+                    item.BadgeColor = new SolidColorBrush(Colors.DarkOrange);
+                    item.StatusColor = new SolidColorBrush(Colors.Orange);
+                }
+                else
+                {
+                    item.BadgeText = "最新";
+                    item.BadgeColor = new SolidColorBrush(Colors.SeaGreen);
+                    item.StatusColor = new SolidColorBrush(Colors.SeaGreen);
+                }
+                return item;
+            }
+            catch (Exception ex)
+            {
+                LogService.Error("HomePage", $"{mod.Name} リリース取得エラー", ex);
+                if (IsRateLimitError(ex))
+                {
+                    ShowRateLimitBanner();
+                    return MakeReleaseItem(mod, "制限中", Colors.Orange, Colors.Orange, false, false);
+                }
+                return MakeReleaseItem(mod, "エラー", Colors.Tomato, Colors.Red, false, false);
+            }
         }
 
         private void UpdateReleaseInfoCacheUI()
@@ -746,11 +726,6 @@ namespace AmongUsModManager.Pages
                 return;
             }
             ReleaseLastUpdatedText.Text = string.Format(LocalizationService.Get("Home_LastCheckedAt"), _releaseInfoCachedAt.ToString("HH:mm:ss"));
-            if (CacheTtl == TimeSpan.Zero)
-            {
-                ReleaseCacheStatusText.Text = "（GitHub連携中・毎回更新）";
-                return;
-            }
             var elapsed = DateTime.Now - _releaseInfoCachedAt;
             if (elapsed >= CacheTtl)
                 ReleaseCacheStatusText.Text = "（更新可能）";
@@ -886,25 +861,13 @@ namespace AmongUsModManager.Pages
 
 
         private List<AllReleaseItem> _allReleaseRaw = new();
+        private bool _isLoadingAllReleases;
 
         private static List<AllReleaseItem>? _allReleaseCache = null;
         private static DateTime _allReleaseCachedAt = DateTime.MinValue;
 
 
-        private static TimeSpan? _cacheTtl;
-        private static TimeSpan CacheTtl
-        {
-            get
-            {
-                if (_cacheTtl.HasValue) return _cacheTtl.Value;
-                var config = ConfigService.Load();
-                _cacheTtl = !string.IsNullOrEmpty(config.GitHubToken)
-                    ? TimeSpan.Zero
-                    : TimeSpan.FromMinutes(5);
-                return _cacheTtl.Value;
-            }
-        }
-        public static void InvalidateCacheTtl() => _cacheTtl = null;
+        private static readonly TimeSpan CacheTtl = TimeSpan.FromMinutes(5);
 
 
         private async void LoadAllReleases_Click(object sender, RoutedEventArgs e)
@@ -925,7 +888,8 @@ namespace AmongUsModManager.Pages
         private async Task LoadAllReleasesAsync()
         {
             AllReleaseLoadingRing.IsActive = true;
-            AllReleaseEmptyText.Text = "読み込み中...";
+            _isLoadingAllReleases = true;
+            AllReleaseEmptyText.Text = LocalizationService.Get("Home_AllReleaseLoading");
             AllReleaseEmptyText.Visibility = Visibility.Visible;
 
 
@@ -934,6 +898,7 @@ namespace AmongUsModManager.Pages
                 LogService.Debug("HomePage", "全Modリリース一覧: キャッシュを使用");
                 _allReleaseRaw = new List<AllReleaseItem>(_allReleaseCache);
                 RebuildModFilterFromCache();
+                _isLoadingAllReleases = false;
                 AllReleaseLoadingRing.IsActive = false;
                 ApplyAllReleaseFilter();
                 UpdateCacheStatusUI();
@@ -946,62 +911,78 @@ namespace AmongUsModManager.Pages
             LogService.Info("HomePage", "全Modリリース一覧取得開始");
             LogService.Debug("HomePage", $"対象Mod数: {ModInstallPage.SupportedMods.Count}");
 
-            int successCount = 0;
-            int errorCount = 0;
-
-            foreach (var mod in ModInstallPage.SupportedMods)
+            var pendingReleaseTasks = ModInstallPage.SupportedMods.Select(async mod =>
             {
                 LogService.Debug("HomePage", $"リリース取得中: {mod.Name} ({mod.Owner}/{mod.Repository})");
                 try
                 {
-                    var url = $"https://api.github.com/repos/{mod.Owner}/{mod.Repository}/releases?per_page=50";
-                    LogService.Trace("HomePage", $"  → GET {url}");
-                    var releases = await _http.GetFromJsonAsync<List<GitHubRelease>>(url);
+                    var releases = await ModReleaseService.GetReleasesAsync(
+                        _http, mod.Owner, mod.Repository);
                     if (releases == null || releases.Count == 0)
                     {
                         LogService.Warn("HomePage", $"  → リリースなし: {mod.Name}");
-                        errorCount++;
-                        continue;
+                        return (Mod: mod, Items: new List<AllReleaseItem>(), Succeeded: false);
                     }
-                    LogService.Debug("HomePage", $"  → 取得成功: {releases.Count}件");
 
-                    foreach (var release in releases)
+                    LogService.Debug("HomePage", $"  → 取得成功: {releases.Count}件");
+                    var items = releases.Select((release, index) => new AllReleaseItem
                     {
-                        _allReleaseRaw.Add(new AllReleaseItem
-                        {
-                            ModName = mod.Name,
-                            TagName = release.tag_name,
-                            PublishedAt = release.published_at?.ToString("yyyy/MM/dd") ?? "",
-                            PublishedAtDate = release.published_at,
-                            GitHubRepo = $"{mod.Owner}/{mod.Repository}",
-                            ModType = mod.IsReactor ? "Reactor" : "Mod",
-                            ReleaseBody = release.body ?? "",
-                            ReleaseUrl = release.html_url ?? $"https://github.com/{mod.Owner}/{mod.Repository}/releases",
-                            IsLatest = release == releases[0],
-                            IsPreRelease = release.prerelease,
-                            StatusColor = release == releases[0]
-                                ? new SolidColorBrush(Colors.SeaGreen)
-                                : new SolidColorBrush(Colors.Gray),
-                            TypeColor = mod.IsReactor
-                                ? new SolidColorBrush(Colors.MediumPurple)
-                                : new SolidColorBrush(Colors.SteelBlue)
-                        });
-                    }
-                    AllReleaseModFilter.Items.Add(new ComboBoxItem { Content = mod.Name, Tag = mod.Name });
-                    successCount++;
+                        ModName = mod.Name,
+                        TagName = release.tag_name,
+                        PublishedAt = release.published_at?.ToString("yyyy/MM/dd") ?? "",
+                        PublishedAtDate = release.published_at,
+                        GitHubRepo = $"{mod.Owner}/{mod.Repository}",
+                        ModType = mod.IsReactor ? "Reactor" : "Mod",
+                        ReleaseBody = release.body ?? "",
+                        ReleaseUrl = release.html_url ?? $"https://github.com/{mod.Owner}/{mod.Repository}/releases",
+                        IsLatest = index == 0,
+                        IsPreRelease = release.prerelease,
+                        StatusColor = index == 0
+                            ? new SolidColorBrush(Colors.SeaGreen)
+                            : new SolidColorBrush(Colors.Gray),
+                        TypeColor = mod.IsReactor
+                            ? new SolidColorBrush(Colors.MediumPurple)
+                            : new SolidColorBrush(Colors.SteelBlue)
+                    }).ToList();
+                    return (Mod: mod, Items: items, Succeeded: true);
                 }
                 catch (Exception ex)
                 {
-                    errorCount++;
                     LogService.Error("HomePage", $"全リリース取得エラー: {mod.Name}", ex);
                     if (IsRateLimitError(ex)) ShowRateLimitBanner();
+                    return (Mod: mod, Items: new List<AllReleaseItem>(), Succeeded: false);
                 }
-            }
+            }).ToList();
 
+            int successCount = 0;
+            int errorCount = 0;
+            while (pendingReleaseTasks.Count > 0)
+            {
+                var completedTask = await Task.WhenAny(pendingReleaseTasks);
+                pendingReleaseTasks.Remove(completedTask);
+                var result = await completedTask;
+                _allReleaseRaw.AddRange(result.Items);
+                if (result.Succeeded)
+                {
+                    successCount++;
+                    AllReleaseModFilter.Items.Add(new ComboBoxItem
+                    {
+                        Content = result.Mod.Name,
+                        Tag = result.Mod.Name
+                    });
+                }
+                else
+                {
+                    errorCount++;
+                }
+
+                ApplyAllReleaseFilter();
+            }
 
             _allReleaseCache = new List<AllReleaseItem>(_allReleaseRaw);
             _allReleaseCachedAt = DateTime.Now;
 
+            _isLoadingAllReleases = false;
             AllReleaseLoadingRing.IsActive = false;
             ApplyAllReleaseFilter();
             UpdateCacheStatusUI();
@@ -1013,8 +994,8 @@ namespace AmongUsModManager.Pages
         {
             AllReleaseModFilter.Items.Clear();
             AllReleaseModFilter.Items.Add(new ComboBoxItem { Content = "すべて", Tag = "all" });
-            foreach (var item in _allReleaseRaw)
-                AllReleaseModFilter.Items.Add(new ComboBoxItem { Content = item.ModName, Tag = item.ModName });
+            foreach (var modName in _allReleaseRaw.Select(item => item.ModName).Distinct())
+                AllReleaseModFilter.Items.Add(new ComboBoxItem { Content = modName, Tag = modName });
         }
 
 
@@ -1028,12 +1009,6 @@ namespace AmongUsModManager.Pages
             }
 
             AllReleaseLastUpdatedText.Text = string.Format(LocalizationService.Get("Home_LastCheckedAt"), _allReleaseCachedAt.ToString("HH:mm:ss"));
-
-            if (CacheTtl == TimeSpan.Zero)
-            {
-                AllReleaseCacheStatusText.Text = "（GitHub連携中・毎回更新）";
-                return;
-            }
 
             var elapsed = DateTime.Now - _allReleaseCachedAt;
             if (elapsed >= CacheTtl)
@@ -1108,7 +1083,11 @@ namespace AmongUsModManager.Pages
                 ? string.Format(LocalizationService.Get("Home_TotalCount"), total)
                 : string.Format(LocalizationService.Get("Home_TotalCountFiltered"), result.Count, total);
             AllReleaseEmptyText.Visibility = result.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-            AllReleaseEmptyText.Text = result.Count == 0 ? "該当するリリースが見つかりませんでした" : "";
+            AllReleaseEmptyText.Text = result.Count == 0
+                ? _isLoadingAllReleases
+                    ? LocalizationService.Get("Home_AllReleaseLoading")
+                    : "該当するリリースが見つかりませんでした"
+                : "";
         }
 
         private async void AllReleaseItem_Click(object sender, ItemClickEventArgs e)

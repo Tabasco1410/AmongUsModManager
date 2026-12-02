@@ -117,9 +117,7 @@ namespace AmongUsModManager.Pages
                 "「ライブラリ」でバニラ（Modなし）を選択 →「起動」\n" +
                 "または Steam / Epic からそのまま起動してもOKです\n\n" +
                 "【Epic版の場合】\n" +
-                "アプリのライブラリからModを起動できます。\n" +
-                "アプリの「アカウント」画面でEpic連携を済ませてください。\n" +
-                "連携後はEpic Games Launcherなしで直接起動できます。",
+                    "Epic Games Launcherにログインし、ライブラリからAmong Usを起動してください。",
 
             "error" =>
                 "エラーが発生した場合の対処法：\n\n" +
@@ -133,9 +131,7 @@ namespace AmongUsModManager.Pages
 
             "epic" =>
                 "Epic Games 版について：\n\n" +
-                "Epic版Modを起動するには、アカウント画面からEpic連携してください。\n" +
-                "連携すると、Epic Games Launcherなしで直接起動できます。\n" +
-                "ライブラリから対象のModを選び、「起動」を押してください。",
+                "Epic Games Launcherにログインし、ライブラリからAmong Usを起動してください。",
 
             "github" =>
                 "GitHub連携の設定手順：\n\n" +
@@ -186,7 +182,7 @@ namespace AmongUsModManager.Pages
                 "【通知の種類】\n" +
                 "・Modの更新あり通知\n" +
                 "・アプリ本体の更新通知\n" +
-                "・Epicアカウント未連携の警告\n" +
+                "・Epic Games Launcherのログイン状態\n" +
                 "通知の ON/OFF は設定画面で変更できます（準備中）。",
 
             "settings" =>

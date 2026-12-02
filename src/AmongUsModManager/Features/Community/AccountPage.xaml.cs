@@ -39,10 +39,6 @@ namespace AmongUsModManager.Pages
             GitHubDisconnectBtn.Content   = LocalizationService.Get("Account_GitHubDisconnectBtn");
             GitHubDisconnectMainBtn.Content = LocalizationService.Get("Account_GitHubDisconnectMainBtn");
 
-            EpicDescription.Text = LocalizationService.Get("Account_EpicDesc");
-            EpicLoginBtn.Content = LocalizationService.Get("Account_EpicLoginBtn");
-            EpicLogoutBtn.Content = LocalizationService.Get("Account_EpicLogoutBtn");
-
             ApiRateLimitTitle.Text         = LocalizationService.Get("Account_ApiRateLimitTitle");
             ApiRateLimitRemainingLabel.Text = LocalizationService.Get("Account_ApiRateLimitRemaining");
             ApiRateLimitMaxLabel.Text       = LocalizationService.Get("Account_ApiRateLimitMax");
@@ -52,7 +48,6 @@ namespace AmongUsModManager.Pages
         private void AccountPage_Loaded(object sender, RoutedEventArgs e)
         {
             LoadGitHubStatus();
-            LoadEpicStatus();
         }
 
 
@@ -252,91 +247,6 @@ namespace AmongUsModManager.Pages
             SetGitHubDisconnected();
         }
 
-
-        private void LoadEpicStatus()
-        {
-            var config = ConfigService.Load();
-            if (EpicLoginService.IsLoggedIn(config))
-                SetEpicConnected(config.EpicDisplayName, config.EpicAccountId);
-            else
-                SetEpicDisconnected();
-        }
-
-        private void SetEpicConnected(string displayName, string accountId)
-        {
-            EpicStatusIcon.Glyph = "\uE73E";
-            EpicStatusIcon.Foreground = new SolidColorBrush(Colors.SeaGreen);
-            EpicStatusText.Text = string.Format(LocalizationService.Get("Account_EpicLoggedIn"), displayName);
-            EpicDisplayNameText.Text = displayName;
-            EpicAccountIdText.Text = $"Account ID: {accountId}";
-            EpicProfilePanel.Visibility = Visibility.Visible;
-            EpicLoginPanel.Visibility = Visibility.Collapsed;
-            EpicLogoutBtn.Visibility = Visibility.Visible;
-        }
-
-        private void SetEpicDisconnected()
-        {
-            EpicStatusIcon.Glyph = "\uE711";
-            EpicStatusIcon.Foreground = new SolidColorBrush(Colors.Tomato);
-            EpicStatusText.Text = LocalizationService.Get("Account_EpicNotLoggedIn");
-            EpicLoginStatusText.Text = LocalizationService.Get("Account_EpicLoginRequired");
-            EpicProfilePanel.Visibility = Visibility.Collapsed;
-            EpicLoginPanel.Visibility = Visibility.Visible;
-            EpicLogoutBtn.Visibility = Visibility.Collapsed;
-            EpicLoginBtn.IsEnabled = true;
-        }
-
-        private async void EpicLogin_Click(object sender, RoutedEventArgs e)
-        {
-            EpicLoginBtn.IsEnabled = false;
-            var completion = new TaskCompletionSource<EpicLoginResult>(
-                TaskCreationOptions.RunContinuationsAsynchronously);
-            var loginWindow = new EpicLoginWindow(result =>
-                DispatcherQueue.TryEnqueue(() => completion.TrySetResult(result)));
-
-            loginWindow.AppWindow.Resize(new Windows.Graphics.SizeInt32(500, 700));
-            var displayArea = Microsoft.UI.Windowing.DisplayArea.GetFromWindowId(
-                loginWindow.AppWindow.Id,
-                Microsoft.UI.Windowing.DisplayAreaFallback.Nearest);
-            if (displayArea != null)
-            {
-                loginWindow.AppWindow.Move(new Windows.Graphics.PointInt32(
-                    displayArea.WorkArea.X + (displayArea.WorkArea.Width - 500) / 2,
-                    displayArea.WorkArea.Y + (displayArea.WorkArea.Height - 700) / 2));
-            }
-            loginWindow.Activate();
-
-            var result = await completion.Task;
-            if (result.Success)
-            {
-                LogService.Info("AccountPage", $"Epic ログイン成功: {result.DisplayName} ({result.AccountId})");
-                SetEpicConnected(result.DisplayName, result.AccountId);
-            }
-            else
-            {
-                SetEpicDisconnected();
-                if (!result.Error.Contains("キャンセル", StringComparison.Ordinal))
-                    await ShowDialog("Epicログイン失敗", result.Error);
-            }
-        }
-
-        private async void EpicLogout_Click(object sender, RoutedEventArgs e)
-        {
-            var dialog = new ContentDialog
-            {
-                Title = LocalizationService.Get("Account_EpicLogoutTitle"),
-                Content = LocalizationService.Get("Account_EpicLogoutContent"),
-                PrimaryButtonText = LocalizationService.Get("Account_EpicLogoutPrimary"),
-                CloseButtonText = LocalizationService.Get("Common_Cancel"),
-                DefaultButton = ContentDialogButton.Close,
-                XamlRoot = XamlRoot
-            };
-            if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
-
-            EpicLoginService.Logout();
-            SetEpicDisconnected();
-            LogService.Info("AccountPage", "Epicアカウントの連携を解除");
-        }
 
         private async void CheckRateLimit_Click(object sender, RoutedEventArgs e)
         {
