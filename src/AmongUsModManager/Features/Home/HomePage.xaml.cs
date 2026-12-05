@@ -28,6 +28,8 @@ namespace AmongUsModManager.Pages
         private const int CurrentSettingsAnnouncementVersion = 1;
 
         private bool _initialized = false;
+        private static bool _appUpdatePopupCheckInProgress;
+        private static string? _lastAppUpdatePopupTag;
 
         public HomePage()
         {
@@ -129,6 +131,10 @@ namespace AmongUsModManager.Pages
                 _initialized = true;
                 _ = InitializeAsync();
             }
+            else
+            {
+                _ = CheckAppUpdatePopupAsync();
+            }
         }
 
         protected override void OnNavigatedFrom(Microsoft.UI.Xaml.Navigation.NavigationEventArgs e)
@@ -148,9 +154,9 @@ namespace AmongUsModManager.Pages
                 FolderSwapService.RecoverIfNeeded(cfg.ModDataPath);
 
             LoadModSelector();
+            await CheckAppUpdatePopupAsync();
             if (await ShowNewSettingsAnnouncementAsync())
                 return;
-            await CheckAppUpdatePopupAsync();
             LogService.Debug("HomePage", "すべてのModリリース一覧を自動的にロード中");
             await Task.WhenAll(LoadReleaseInfoAsync(), LoadAllReleasesAsync());
             LogService.Debug("HomePage", "初期化処理が完了しました");
@@ -1142,25 +1148,45 @@ namespace AmongUsModManager.Pages
 
         private async Task CheckAppUpdatePopupAsync()
         {
-            var config = ConfigService.Load() ?? new AppConfig();
-            if (!config.NotifyAppUpdate) return;
-            var result = await AppUpdateService.CheckAsync(config.IncludeAppPreReleases);
-            if (result?.HasUpdate != true) return;
-            LogService.Info("HomePage", $"アプリ更新あり: {result.LatestTag}");
-            AppUpdateBody.Text = $"バージョン {result.LatestTag} が利用可能です。\n現在のバージョン: {App.AppVersion}";
-            AppUpdateDialog.XamlRoot = this.XamlRoot;
-            var answer = await AppUpdateDialog.ShowAsync();
-
-            if (answer == ContentDialogResult.Primary)
+            if (_appUpdatePopupCheckInProgress) return;
+            _appUpdatePopupCheckInProgress = true;
+            try
             {
+                var config = ConfigService.Load() ?? new AppConfig();
+                if (!config.NotifyAppUpdate)
+                {
+                    _lastAppUpdatePopupTag = null;
+                    return;
+                }
 
-                if (!string.IsNullOrEmpty(result.DownloadUrl))
-                    await DownloadAppUpdateAsync(result);
-                else
-                    Process.Start(new ProcessStartInfo(result.ReleaseUrl) { UseShellExecute = true });
+                var result = await AppUpdateService.CheckAsync(config.IncludeAppPreReleases);
+                if (result?.HasUpdate != true ||
+                    string.Equals(_lastAppUpdatePopupTag, result.LatestTag, StringComparison.OrdinalIgnoreCase))
+                    return;
+
+                _lastAppUpdatePopupTag = result.LatestTag;
+                LogService.Info("HomePage", $"アプリ更新あり: {result.LatestTag}");
+                AppUpdateBody.Text = $"バージョン {result.LatestTag} が利用可能です。\n現在のバージョン: {App.AppVersion}";
+                AppUpdateDialog.XamlRoot = this.XamlRoot;
+                var answer = await AppUpdateDialog.ShowAsync();
+
+                if (answer == ContentDialogResult.Primary)
+                {
+                    if (!string.IsNullOrEmpty(result.DownloadUrl))
+                        await DownloadAppUpdateAsync(result);
+                    else
+                        Process.Start(new ProcessStartInfo(result.ReleaseUrl) { UseShellExecute = true });
+                }
+                else if (answer == ContentDialogResult.Secondary)
+                {
+                    config.NotifyAppUpdate = false;
+                    ConfigService.Save(config);
+                }
             }
-            else if (answer == ContentDialogResult.Secondary)
-            { config.NotifyAppUpdate = false; ConfigService.Save(config); }
+            finally
+            {
+                _appUpdatePopupCheckInProgress = false;
+            }
         }
 
 

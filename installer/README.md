@@ -16,5 +16,6 @@ Then compile it from the repository root with Inno Setup Compiler (ISCC):
 ISCC.exe .\installer\AmongUsModManager.iss
 ```
 
-The setup executable is written to `installer\output`. The installer selects
-the matching application build for the Windows architecture.
+The setup executable is written to `installer\output`. The architecture
+matching the current system is preselected, and the user can choose another
+compatible build on the additional-tasks page.
