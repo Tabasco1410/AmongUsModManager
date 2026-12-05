@@ -1,0 +1,77 @@
+name: Build release installer
+
+on:
+  push:
+    tags:
+      - '[0-9]*.[0-9]*'
+
+permissions:
+  contents: write
+
+jobs:
+  build-installer:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Install Inno Setup
+        run: choco install innosetup --yes --no-progress
+
+      - name: Prepare application builds
+        run: powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\installer\prepare.ps1
+
+      - name: Verify release tag and application versions
+        shell: pwsh
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          $tag = $env:RELEASE_TAG
+          if ($tag -notmatch '^\d+(?:\.\d+){2,4}$') {
+            throw "Release tag must contain 3 to 5 numeric version components: $tag"
+          }
+
+          $appSource = Get-Content .\src\AmongUsModManager\App.xaml.cs -Raw
+          if ($appSource -notmatch 'AppVersion\s*\{\s*get;\s*\}\s*=\s*"(?<version>[^"]+)"') {
+            throw "Could not read AppVersion from App.xaml.cs."
+          }
+          $appVersion = $Matches.version
+
+          [xml]$project = Get-Content .\src\AmongUsModManager\AmongUsModManager.csproj -Raw
+          $displayVersion = [string]$project.Project.PropertyGroup[0].ApplicationDisplayVersion
+          $productVersion = (Get-Item .\installer\payload\win-x64\AmongUsModManager.exe).VersionInfo.ProductVersion
+
+          if ($tag -ne $appVersion -or $tag -ne $displayVersion -or $tag -ne $productVersion) {
+            throw "Release tag '$tag' must match AppVersion '$appVersion', display version '$displayVersion', and product version '$productVersion'."
+          }
+
+      - name: Compile installer
+        shell: pwsh
+        run: |
+          $compiler = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $compiler)) {
+            throw "Inno Setup Compiler was not found at: $compiler"
+          }
+          & $compiler .\installer\AmongUsModManager.iss
+          if ($LASTEXITCODE -ne 0) {
+            exit $LASTEXITCODE
+          }
+
+      - name: Create draft release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          $installer = ".\installer\output\AmongUsModManager_Setup-$env:RELEASE_TAG.exe"
+          if (-not (Test-Path $installer)) {
+            throw "The installer was not created: $installer"
+          }
+          gh release create $env:RELEASE_TAG $installer `
+            --verify-tag `
+            --draft `
+            --title "Among Us Mod Manager $env:RELEASE_TAG" `
+            --generate-notes
