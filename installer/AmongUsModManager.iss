@@ -2,7 +2,8 @@
 
 #define MyAppName "AmongUsModManager"
 #define MyAppExeName "AmongUsModManager.exe"
-#define MyAppVersion GetVersionNumbersString("payload\win-x64\AmongUsModManager.exe")
+#define MyAppVersion GetStringFileInfo("payload\win-x64\AmongUsModManager.exe", "ProductVersion")
+#define MyAppFileVersion GetVersionNumbersString("payload\win-x64\AmongUsModManager.exe")
 
 [Setup]
 AppId={#MyAppName}
@@ -25,7 +26,7 @@ RestartApplications=no
 SetupIconFile=payload\icon.ico
 OutputDir=output
 OutputBaseFilename=AmongUsModManager_Setup-{#MyAppVersion}
-VersionInfoVersion={#MyAppVersion}
+VersionInfoVersion={#MyAppFileVersion}
 VersionInfoProductVersion={#MyAppVersion}
 VersionInfoCompany=Tabasco1410
 VersionInfoDescription=AmongUsModManager Setup
@@ -58,4 +59,4 @@ Name: "{autoprograms}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; WorkingD
 Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; WorkingDir: "{app}"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#MyAppName}}"; Flags: postinstall nowait skipifsilent
+Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#MyAppName}}"; Flags: postinstall nowait runasoriginaluser

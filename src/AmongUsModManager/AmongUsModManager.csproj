@@ -25,10 +25,12 @@
 		<PublishSingleFile>false</PublishSingleFile>
 		<IncludeAllContentForSelfExtract>false</IncludeAllContentForSelfExtract>
 		<!-- バージョン情報 -->
-		<ApplicationDisplayVersion>1.4.5.5</ApplicationDisplayVersion>
+		<ApplicationDisplayVersion>1.4.5.5.1</ApplicationDisplayVersion>
 		<ApplicationVersion>1.4.5.5</ApplicationVersion>
 		<AssemblyVersion>1.4.5.5</AssemblyVersion>
 		<FileVersion>1.4.5.5</FileVersion>
+		<InformationalVersion>1.4.5.5.1</InformationalVersion>
+		<IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
 	</PropertyGroup>
 	<PropertyGroup Condition="'$(IsPreReleaseBuild)' == 'true'">
 		<DefineConstants>$(DefineConstants);PRERELEASE</DefineConstants>
