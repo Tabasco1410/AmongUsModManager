@@ -1,15 +1,22 @@
 [
   {
+    "id": "0014",
+    "date": "2026-12-05T22:51:00.0000000+09:00",
+    "title": "Among Us Mod Manager 1.4.5.5.1 リリースのお知らせ",
+    "contentFile": "0014.md",
+    "category": "update"
+  },
+  {
     "id": "0013",
     "date": "2026-12-01T19:00:00.0000000+09:00",
     "title": "次回アップデートについて",
     "contentFile": "0013.md",
     "category": "update"
   },
-   {
+  {
     "id": "0012",
     "date": "2026-06-03T00:00:00.0000000+09:00",
-    "title": "【重要】Epic版で起動できない問題について",
+    "title": "【修正済み】Epic Games版Among Usの起動に関するお知らせ",
     "contentFile": "0012.md",
     "status": "resolved",
     "category": "warning",
