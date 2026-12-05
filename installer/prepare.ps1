@@ -30,7 +30,7 @@ foreach ($rid in $rids) {
         throw "The published executable is missing: $executable"
     }
 
-    $versions += (Get-Item $executable).VersionInfo.FileVersion
+    $versions += (Get-Item $executable).VersionInfo.ProductVersion
 }
 
 if (($versions | Select-Object -Unique).Count -ne 1) {

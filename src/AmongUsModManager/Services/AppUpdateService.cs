@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Net.Http;
 using System.Net.Http.Json;
@@ -124,9 +125,22 @@ namespace AmongUsModManager.Models.Services
 
         private static bool IsVersionAtLeast(string tag, string minimum)
         {
-            if (Version.TryParse(tag, out var v) && Version.TryParse(minimum, out var min))
-                return v >= min;
-            return false;
+            string[] versionParts = tag.Split('.');
+            string[] minimumParts = minimum.Split('.');
+
+            for (int i = 0; i < Math.Max(versionParts.Length, minimumParts.Length); i++)
+            {
+                string versionPart = i < versionParts.Length ? versionParts[i] : "0";
+                string minimumPart = i < minimumParts.Length ? minimumParts[i] : "0";
+                if (!int.TryParse(versionPart, NumberStyles.None, CultureInfo.InvariantCulture, out int versionNumber)
+                    || !int.TryParse(minimumPart, NumberStyles.None, CultureInfo.InvariantCulture, out int minimumNumber))
+                    return false;
+
+                if (versionNumber != minimumNumber)
+                    return versionNumber > minimumNumber;
+            }
+
+            return true;
         }
 
         private static string? FindSetupExeAsset(GitHubAsset[]? assets)
