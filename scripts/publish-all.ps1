@@ -5,12 +5,21 @@ Publishes all supported architectures as a release build.
 Use -PreRelease to mark the build as a pre-release and disable app update checks.
 #>
 param(
-    [switch]$PreRelease
+    [switch]$PreRelease,
+    [string]$OutputRoot
 )
 
 $ErrorActionPreference = "Stop"
 $repositoryRoot = Split-Path -Parent $PSScriptRoot
-$baseRoot = Join-Path $repositoryRoot "artifacts\Release"
+if ([string]::IsNullOrWhiteSpace($OutputRoot)) {
+    $baseRoot = Join-Path $repositoryRoot "artifacts\Release"
+}
+elseif ([System.IO.Path]::IsPathRooted($OutputRoot)) {
+    $baseRoot = $OutputRoot
+}
+else {
+    $baseRoot = Join-Path $repositoryRoot $OutputRoot
+}
 $projectFile = Join-Path $repositoryRoot "src\AmongUsModManager\AmongUsModManager.csproj"
 
 $rids = @("win-x64", "win-x86", "win-arm64")

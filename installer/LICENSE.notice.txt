@@ -1,0 +1,15 @@
+﻿このソフトウェアは GNU General Public License v3.0 に基づいて公開されています。
+このソフトウェアの使用によって発生したいかなる損害に対しても、開発者は責任を負いません。
+
+詳しいライセンスの内容は、下記を参照してください。
+https://www.gnu.org/licenses/gpl-3.0.txt
+
+Copyright (c) 2025 Tabasco1410
+
+This software is released under the GNU General Public License v3.0.
+The developer is not liable for any damages arising from the use of this software.
+
+For the full license terms, see the this link.
+https://www.gnu.org/licenses/gpl-3.0.txt
+
+Copyright (c) 2025 Tabasco1410
