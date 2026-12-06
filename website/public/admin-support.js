@@ -1,4 +1,4 @@
-(function () {
+﻿(function () {
   const api = window.AummSupport;
   const auth = api.auth;
   const db = api.db;
@@ -168,7 +168,7 @@
   auth.onAuthStateChanged(async user => {
     if (user && !api.isSupportAdmin(user)) {
       document.getElementById("login-error").textContent =
-        "このページはTabasco1410のGitHubアカウントのみ利用できます。";
+        "このページは管理者のみ利用できます。";
       await auth.signOut();
       return;
     }
