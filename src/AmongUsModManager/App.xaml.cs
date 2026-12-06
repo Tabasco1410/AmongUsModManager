@@ -11,7 +11,7 @@ namespace AmongUsModManager
     {
         public Window m_window { get; private set; } = null!;
         public static Window? MainWindowInstance { get; private set; }
-        public static string AppVersion { get; } = "1.4.5.5.1";
+        public static string AppVersion { get; } = "1.4.5.6";
         /// <summary>
         /// プレリリースとしてビルドしたかどうか。
         /// </summary>
