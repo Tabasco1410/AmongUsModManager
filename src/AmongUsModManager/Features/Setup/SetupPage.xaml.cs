@@ -44,6 +44,9 @@ namespace AmongUsModManager.Pages
         {
             this.InitializeComponent();
             PopulateSetupLanguageComboBox();
+            var config = ConfigService.Load();
+            AutoUpdateDefaultCheckBox.IsChecked = config.AutoUpdateNewModsByDefault;
+            AutoUpdatePreReleaseCheckBox.IsChecked = config.AutoUpdateModPreReleases;
             ApplyStrings();
             LocalizationService.LanguageChanged += ApplyStrings;
             this.Unloaded += (_, _) => LocalizationService.LanguageChanged -= ApplyStrings;
@@ -57,6 +60,10 @@ namespace AmongUsModManager.Pages
             LangStepLabel.Text   = LocalizationService.Get("Setup_LangStep");
             PlatformStepLabel.Text = LocalizationService.Get("Setup_PlatformStep");
             FolderStepLabel.Text   = LocalizationService.Get("Setup_FolderStep");
+            AutoUpdateSetupTitle.Text = LocalizationService.Get("Setup_AutoUpdateTitle");
+            AutoUpdateSetupDescription.Text = LocalizationService.Get("Setup_AutoUpdateDescription");
+            AutoUpdateDefaultCheckBox.Content = LocalizationService.Get("Setup_AutoUpdateDefault");
+            AutoUpdatePreReleaseCheckBox.Content = LocalizationService.Get("Setup_AutoUpdatePreReleases");
             AutoDetectButton.Content      = LocalizationService.Get("Setup_AutoDetect");
             GitHubLoginBtn.Content        = LocalizationService.Get("Setup_GitHubLogin");
             GitHubCancelBtn.Content       = LocalizationService.Get("Setup_Cancel");
@@ -336,6 +343,8 @@ namespace AmongUsModManager.Pages
         {
             int count = 0;
             var config = ConfigService.Load();
+            config.AutoUpdateNewModsByDefault = AutoUpdateDefaultCheckBox.IsChecked ?? false;
+            config.AutoUpdateModPreReleases = AutoUpdatePreReleaseCheckBox.IsChecked ?? false;
             config.VanillaPaths ??= new List<VanillaPathInfo>();
 
             foreach (var modDir in _detectedExistingMods)
@@ -343,7 +352,12 @@ namespace AmongUsModManager.Pages
                 string name = Path.GetFileName(modDir);
                 if (config.VanillaPaths.Any(v => v.Path == modDir)) continue;
 
-                var info = new VanillaPathInfo { Name = name, Path = modDir };
+                var info = new VanillaPathInfo
+                {
+                    Name = name,
+                    Path = modDir,
+                    IsAutoUpdateEnabled = config.AutoUpdateNewModsByDefault
+                };
 
                 config.VanillaPaths.Add(info);
                 count++;
@@ -408,6 +422,8 @@ namespace AmongUsModManager.Pages
             config.ModDataPath = parentPath ?? gamePath;
             config.Platform = _selectedPlatformTag;
             config.MainPlatform = _selectedPlatformTag;
+            config.AutoUpdateNewModsByDefault = AutoUpdateDefaultCheckBox.IsChecked ?? false;
+            config.AutoUpdateModPreReleases = AutoUpdatePreReleaseCheckBox.IsChecked ?? false;
 
             config.VanillaPaths ??= new List<VanillaPathInfo>();
             if (!config.VanillaPaths.Any(v => v.Path == gamePath))

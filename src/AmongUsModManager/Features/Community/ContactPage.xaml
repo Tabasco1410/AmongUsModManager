@@ -95,11 +95,11 @@
                                                     CornerRadius="10" Padding="12">
                                                 <StackPanel Spacing="5">
                                                     <TextBlock Text="{x:Bind SenderLabel}" FontSize="12"
-                                                               FontWeight="SemiBold" Foreground="White"/>
-                                                    <TextBlock Text="{x:Bind Body}" TextWrapping="Wrap"
-                                                               Foreground="White"/>
+                                                               FontWeight="SemiBold"
+                                                               Foreground="{ThemeResource TextFillColorPrimaryBrush}"/>
+                                                    <TextBlock Text="{x:Bind Body}" TextWrapping="Wrap"/>
                                                     <TextBlock Text="{x:Bind CreatedAtLabel}" FontSize="11"
-                                                               Foreground="White" Opacity="0.8"/>
+                                                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
                                                 </StackPanel>
                                             </Border>
                                             <Border Grid.Column="1" MaxWidth="520" HorizontalAlignment="Right"

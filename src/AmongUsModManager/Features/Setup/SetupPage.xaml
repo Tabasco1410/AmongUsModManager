@@ -51,6 +51,21 @@
                 <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
                         BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
                         BorderThickness="1" CornerRadius="8" Padding="20,16">
+                    <StackPanel Spacing="8">
+                        <TextBlock x:Name="AutoUpdateSetupTitle"
+                                   FontSize="13" FontWeight="SemiBold"/>
+                        <TextBlock x:Name="AutoUpdateSetupDescription"
+                                   FontSize="12"
+                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                   TextWrapping="Wrap"/>
+                        <CheckBox x:Name="AutoUpdateDefaultCheckBox"/>
+                        <CheckBox x:Name="AutoUpdatePreReleaseCheckBox"/>
+                    </StackPanel>
+                </Border>
+
+                <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                        BorderThickness="1" CornerRadius="8" Padding="20,16">
                     <StackPanel Spacing="12">
                         <TextBlock x:Name="PlatformStepLabel"
                                    Text="② 購入・プレイしたプラットフォームを選択"

@@ -656,7 +656,8 @@ namespace AmongUsModManager.Pages
                     Name = InstallFolderName.Text, Path = targetDir,
                     GitHubOwner = _selectedMod?.Owner, GitHubRepo = _selectedMod?.Repository,
                     CurrentVersion = release.tag_name,
-                    IsAutoUpdateEnabled = !(_selectedMod?.IsReactor ?? false),
+                    IsAutoUpdateEnabled = config.AutoUpdateNewModsByDefault
+                        && !(_selectedMod?.IsReactor ?? false),
                     LastChecked = DateTime.Now,
                     Platform = GetConfiguredPlatform(config)
                 };

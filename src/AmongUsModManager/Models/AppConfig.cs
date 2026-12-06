@@ -36,6 +36,8 @@ namespace AmongUsModManager.Models
 
         public string Platform { get; set; } = "";
         public bool CheckUpdateOnStartup { get; set; } = true;
+        public bool AutoUpdateNewModsByDefault { get; set; } = true;
+        public bool AutoUpdateModPreReleases { get; set; }
 
         public bool StartWithWindows { get; set; } = false;
         public bool StartMinimized { get; set; } = false;

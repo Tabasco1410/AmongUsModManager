@@ -110,6 +110,10 @@ namespace AmongUsModManager.Pages
             NotifyAppUpdateToggle.Header   = LocalizationService.Get("Settings_NotifyAppUpdate");
             IncludeAppPreReleasesToggle.Header = LocalizationService.Get("Settings_IncludeAppPreReleases");
             IncludeAppPreReleasesDesc.Text = LocalizationService.Get("Settings_IncludeAppPreReleasesDesc");
+            AutoUpdateNewModsToggle.Header = LocalizationService.Get("Settings_AutoUpdateNewMods");
+            AutoUpdateNewModsDesc.Text = LocalizationService.Get("Settings_AutoUpdateNewModsDesc");
+            AutoUpdateModPreReleasesToggle.Header = LocalizationService.Get("Settings_AutoUpdateModPreReleases");
+            AutoUpdateModPreReleasesDesc.Text = LocalizationService.Get("Settings_AutoUpdateModPreReleasesDesc");
             NotifyNewsToggle.Header        = LocalizationService.Get("Settings_NotifyNews");
 
             AppearanceSectionTitle.Text    = LocalizationService.Get("Settings_Appearance");
@@ -234,6 +238,8 @@ namespace AmongUsModManager.Pages
                     NotifyAppUpdateToggle.IsOn = config.NotifyAppUpdate;
                     NotifyNewsToggle.IsOn = config.NotifyNews;
                     IncludeAppPreReleasesToggle.IsOn = config.IncludeAppPreReleases;
+                    AutoUpdateNewModsToggle.IsOn = config.AutoUpdateNewModsByDefault;
+                    AutoUpdateModPreReleasesToggle.IsOn = config.AutoUpdateModPreReleases;
 
                     SelectCurrentLanguageInComboBox(config.Language);
                     _pendingLanguageId = config.Language;
@@ -338,6 +344,8 @@ namespace AmongUsModManager.Pages
             config.NotifyAppUpdate = NotifyAppUpdateToggle.IsOn;
             config.NotifyNews      = NotifyNewsToggle.IsOn;
             config.IncludeAppPreReleases = IncludeAppPreReleasesToggle.IsOn;
+            config.AutoUpdateNewModsByDefault = AutoUpdateNewModsToggle.IsOn;
+            config.AutoUpdateModPreReleases = AutoUpdateModPreReleasesToggle.IsOn;
 
             if (_pendingLanguageId >= 0)
             {

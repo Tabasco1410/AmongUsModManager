@@ -3,6 +3,7 @@ using System.IO;
 using System.Security.Principal;
 using Microsoft.UI.Xaml;
 using AmongUsModManager.Models.Services;
+using AmongUsModManager.Services;
 
 namespace AmongUsModManager
 {
@@ -67,6 +68,7 @@ namespace AmongUsModManager
             m_window = new MainWindow();
             MainWindowInstance = m_window;
             m_window.Activate();
+            ModAutoUpdateService.Start();
 
             LogService.Info("App", "MainWindowをアクティブ化しました");
         }

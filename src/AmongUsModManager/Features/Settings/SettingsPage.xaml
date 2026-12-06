@@ -294,6 +294,14 @@
                                 <TextBlock x:Name="IncludeAppPreReleasesDesc"
                                            FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                            TextWrapping="Wrap" Margin="0,-8,0,0"/>
+                                <ToggleSwitch x:Name="AutoUpdateNewModsToggle" Toggled="NotifyToggle_Toggled"/>
+                                <TextBlock x:Name="AutoUpdateNewModsDesc"
+                                           FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                           TextWrapping="Wrap" Margin="0,-8,0,0"/>
+                                <ToggleSwitch x:Name="AutoUpdateModPreReleasesToggle" Toggled="NotifyToggle_Toggled"/>
+                                <TextBlock x:Name="AutoUpdateModPreReleasesDesc"
+                                           FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                           TextWrapping="Wrap" Margin="0,-8,0,0"/>
                                 <ToggleSwitch x:Name="NotifyNewsToggle"      Toggled="NotifyToggle_Toggled"/>
                             </StackPanel>
                         </Border>

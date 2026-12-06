@@ -138,6 +138,7 @@ namespace AmongUsModManager.Pages
             if (unknownMods.Count > 0)
             {
                 _versionIssueMods = unknownMods;
+                VersionIssueBar.Severity = InfoBarSeverity.Warning;
                 VersionIssueBar.Title = "バージョンが登録されていません";
                 VersionIssueBar.Message =
                     $"「{unknownMods[0].Name}」などのModにバージョンが登録されていません。タグだけ設定するか、最新版・別バージョンをインストールできます。";
@@ -147,6 +148,7 @@ namespace AmongUsModManager.Pages
             else
             {
                 _versionIssueMods = _issueMods;
+                VersionIssueBar.Severity = InfoBarSeverity.Informational;
                 VersionIssueBar.IsOpen = _issueMods.Count > 0;
                 VersionIssueActionBtn.Content = "確認して解決する";
             }

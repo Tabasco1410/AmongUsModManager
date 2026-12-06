@@ -22,7 +22,7 @@
         </Grid.RowDefinitions>
         <InfoBar x:Name="VersionIssueBar"
                  Grid.Row="0"
-                 Severity="Warning"
+                 Severity="Informational"
                  IsOpen="False"
                  Margin="0,0,0,8">
             <InfoBar.ActionButton>

@@ -81,6 +81,7 @@ service cloud.firestore {
         && request.resource.data.updatedAt == request.time
         && (
           !resource.data.keys().hasAny(["lastUserMessageAt"])
+          || resource.data.lastUserMessageAt == resource.data.createdAt
           || request.time > resource.data.lastUserMessageAt + duration.value(30, "s")
         );
     }
