@@ -1,5 +1,19 @@
 [
   {
+    "id": "0016",
+    "date": "2026-12-06T20:00:00.0000000+09:00",
+    "title": "アプリに対応したModの追加",
+    "contentFile": "0016.md",
+    "category": "info"
+  },
+  {
+    "id": "0015",
+    "date": "2026-12-06T20:00:00.0000000+09:00",
+    "title": "Among Us Mod Manager 1.4.5.6 リリースのお知らせ",
+    "contentFile": "0015.md",
+    "category": "update"
+  },
+  {
     "id": "0014",
     "date": "2026-12-05T22:51:00.0000000+09:00",
     "title": "Among Us Mod Manager 1.4.5.5.1 リリースのお知らせ",
