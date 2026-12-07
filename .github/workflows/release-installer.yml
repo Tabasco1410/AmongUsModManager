@@ -105,10 +105,28 @@ jobs:
             $releaseTargetArguments = @('--verify-tag')
           }
 
+          $releaseNotes = @'
+          ## 更新内容
+
+          -
+
+          ## インストールガイド
+
+          ファイル：`AmongUsModManager_Setup-__VERSION__.exe`
+
+          - **手順**：
+              1. ファイルをダウンロードして実行します。
+              2. インストールする形式とショートカットを選択します。
+              3. 画面の指示に従ってインストールを完了させてください。
+          - **アップデートについて**：新しいバージョンがリリースされると、アプリ起動時に更新案内が表示されます。<br>更新を選択すると、新しいインストーラーを自動でダウンロードして起動します。
+          - インストールには管理者権限が必要です。
+          '@
+          $releaseNotes = $releaseNotes -replace '__VERSION__', $installerVersion
+
           gh release create $env:RELEASE_TAG $installer @releaseTargetArguments `
             --draft `
-            --title "Among Us Mod Manager $env:RELEASE_TAG" `
-            --generate-notes
+            --title "AmongUsModManager ($env:RELEASE_TAG)" `
+            --notes $releaseNotes
           if ($LASTEXITCODE -ne 0) {
             exit $LASTEXITCODE
           }
