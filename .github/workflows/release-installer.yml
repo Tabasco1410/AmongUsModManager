@@ -81,9 +81,13 @@ jobs:
       - name: Create draft release
         shell: pwsh
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.TABASCO_RELEASE_TOKEN }}
           RELEASE_TAG: ${{ inputs.release_tag || github.ref_name }}
         run: |
+          if ([string]::IsNullOrWhiteSpace($env:GH_TOKEN)) {
+            throw "Configure the TABASCO_RELEASE_TOKEN repository secret with a token for the release author."
+          }
+
           $installerVersion = $env:RELEASE_TAG
           if ($installerVersion.StartsWith('v', [StringComparison]::Ordinal)) {
             $installerVersion = $installerVersion.Substring(1)
