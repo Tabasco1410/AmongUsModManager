@@ -65,6 +65,7 @@ namespace AmongUsModManager.Pages
             foreach (var m in mods)
             {
                 if (m.CurrentVersion == null) m.CurrentVersion = "";
+                m.DisplayVersion = m.CurrentVersion;
                 if (string.IsNullOrWhiteSpace(m.Platform))
                 {
                     m.Platform = DetectPlatformFromPath(m.Path);
@@ -95,20 +96,47 @@ namespace AmongUsModManager.Pages
                 _issueMods.Clear();
                 LoadingBar.Visibility = Visibility.Visible;
                 VersionIssueBar.IsOpen = false;
+            }
 
-                foreach (var mod in mods)
+            foreach (var mod in mods)
+            {
+                if (string.IsNullOrEmpty(mod.GitHubOwner) || string.IsNullOrEmpty(mod.GitHubRepo)) continue;
+                try
                 {
-                    if (string.IsNullOrEmpty(mod.GitHubOwner) || string.IsNullOrEmpty(mod.GitHubRepo)) continue;
-                    try
+                    if (ModReleaseService.IsNebulaRepository(mod.GitHubOwner, mod.GitHubRepo))
+                    {
+                        var releases = await ModReleaseService.GetReleasesAsync(
+                            _http, mod.GitHubOwner, mod.GitHubRepo);
+                        var installedRelease = releases?.FirstOrDefault(release =>
+                            !release.draft
+                            && string.Equals(release.tag_name, mod.CurrentVersion, StringComparison.OrdinalIgnoreCase));
+                        if (installedRelease != null)
+                            mod.DisplayVersion = installedRelease.DisplayTitle;
+
+                        if (shouldCheck)
+                        {
+                            var latestRelease = releases?.FirstOrDefault(release =>
+                                !release.draft && !string.IsNullOrWhiteSpace(release.tag_name));
+                            if (latestRelease?.tag_name != null && latestRelease.tag_name != mod.CurrentVersion)
+                                _issueMods.Add(mod);
+                        }
+                    }
+                    else if (shouldCheck)
                     {
                         var rel = await ModReleaseService.GetLatestReleaseAsync(
                             _http, mod.GitHubOwner, mod.GitHubRepo);
                         if (rel?.tag_name != null && rel.tag_name != mod.CurrentVersion)
                             _issueMods.Add(mod);
                     }
-                    catch { }
                 }
+                catch (Exception ex)
+                {
+                    LogService.Error("LibraryPage", $"リリース情報を取得できません: {mod.Name}", ex);
+                }
+            }
 
+            if (shouldCheck)
+            {
                 // キャッシュは件数ではなくコピーで保持する（参照共有を避ける）
                 _lastLoadedMods = mods.Select(m => new VanillaPathInfo
                 {
@@ -120,13 +148,8 @@ namespace AmongUsModManager.Pages
                 }).ToList();
                 _lastLoadedAt = DateTime.Now;
                 LoadingBar.Visibility = Visibility.Collapsed;
-
-                UpdateWarningBar(mods);
             }
-            else
-            {
-                UpdateWarningBar(mods);
-            }
+            UpdateWarningBar(mods);
         }
 
         private void UpdateWarningBar(List<VanillaPathInfo> mods)
@@ -333,7 +356,10 @@ namespace AmongUsModManager.Pages
                 .Select((release, index) => new ReleaseTagOption
                 {
                     Release = release,
-                    Label = (index == 0 ? "最新版 (" : "") + release.tag_name +
+                    Label = (index == 0 ? "最新版 (" : "")
+                            + (ModReleaseService.IsNebulaRepository(mod.GitHubOwner, mod.GitHubRepo)
+                                ? release.DisplayTitle
+                                : release.tag_name) +
                             (release.prerelease ? "・プレリリース" : "") +
                             (index == 0 ? ")" : "")
                 })

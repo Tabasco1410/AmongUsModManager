@@ -655,9 +655,15 @@ namespace AmongUsModManager.Pages
 
             try
             {
-                var release = await ModReleaseService.GetLatestReleaseAsync(
+                var releases = await ModReleaseService.GetReleasesAsync(
                     _http, mod.GitHubOwner, mod.GitHubRepo);
+                var release = releases?.FirstOrDefault(candidate =>
+                    !candidate.draft && !string.IsNullOrWhiteSpace(candidate.tag_name));
                 if (release == null) return null;
+                var currentRelease = releases?.FirstOrDefault(candidate =>
+                    !candidate.draft
+                    && string.Equals(candidate.tag_name, mod.CurrentVersion, StringComparison.OrdinalIgnoreCase));
+                bool isNebula = ModReleaseService.IsNebulaRepository(mod.GitHubOwner, mod.GitHubRepo);
 
                 bool notInstalled = string.IsNullOrEmpty(mod.CurrentVersion);
                 bool hasUpdate = !notInstalled && mod.CurrentVersion != "Unknown"
@@ -669,8 +675,11 @@ namespace AmongUsModManager.Pages
                 {
                     ModName = mod.Name,
                     LatestTag = release.tag_name,
+                    LatestDisplayVersion = isNebula ? release.DisplayTitle : release.tag_name,
                     CurrentVersion = notInstalled ? "未インストール"
-                        : isUnknownVersion ? "バージョン不明" : (mod.CurrentVersion ?? "不明"),
+                        : isUnknownVersion ? "バージョン不明"
+                        : isNebula && currentRelease != null ? currentRelease.DisplayTitle
+                        : (mod.CurrentVersion ?? "不明"),
                     PublishedAt = release.published_at?.ToString("yyyy/MM/dd") ?? "",
                     ReleaseBody = release.body ?? "",
                     DownloadUrl = release.assets?.FirstOrDefault()?.browser_download_url ?? "",
@@ -750,6 +759,7 @@ namespace AmongUsModManager.Pages
             {
                 ModName = mod.Name,
                 LatestTag = badge,
+                LatestDisplayVersion = badge,
                 CurrentVersion = mod.CurrentVersion ?? "不明",
                 OriginalMod = mod,
                 CanUpdate = canUpdate,
@@ -790,7 +800,9 @@ namespace AmongUsModManager.Pages
         {
             _detailTarget = item;
             DetailModName.Text = item.ModName;
-            DetailTag.Text = item.IsPreRelease ? item.LatestTag + " ・プレリリース" : item.LatestTag;
+            DetailTag.Text = item.IsPreRelease
+                ? item.LatestDisplayVersion + " ・プレリリース"
+                : item.LatestDisplayVersion;
             DetailDate.Text = item.PublishedAt;
 
             bool isDark = ActualTheme == Microsoft.UI.Xaml.ElementTheme.Dark;
@@ -935,6 +947,9 @@ namespace AmongUsModManager.Pages
                     {
                         ModName = mod.Name,
                         TagName = release.tag_name,
+                        DisplayTitle = ModReleaseService.IsNebulaRepository(mod.Owner, mod.Repository)
+                            ? release.DisplayTitle
+                            : release.tag_name,
                         PublishedAt = release.published_at?.ToString("yyyy/MM/dd") ?? "",
                         PublishedAtDate = release.published_at,
                         GitHubRepo = $"{mod.Owner}/{mod.Repository}",
@@ -1120,7 +1135,7 @@ namespace AmongUsModManager.Pages
             };
 
             var panel = new StackPanel { Spacing = 8, Width = 480 };
-            panel.Children.Add(new TextBlock { Text = $"{item.ModName}  {item.TagName}", FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, FontSize = 15 });
+            panel.Children.Add(new TextBlock { Text = $"{item.ModName}  {item.DisplayTitle}", FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, FontSize = 15 });
             panel.Children.Add(new TextBlock { Text = $"公開日: {item.PublishedAt}  |  {item.GitHubRepo}", FontSize = 12, Opacity = 0.7 });
             panel.Children.Add(new Border { Height = 1, Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Gray), Opacity = 0.3 });
             panel.Children.Add(webView);
@@ -1244,6 +1259,7 @@ namespace AmongUsModManager.Pages
     {
         public string ModName { get; set; } = "";
         public string TagName { get; set; } = "";
+        public string DisplayTitle { get; set; } = "";
         public string PreReleaseLabel => IsPreRelease ? " ・プレリリース" : "";
         public string PublishedAt { get; set; } = "";
         public string GitHubRepo { get; set; } = "";
@@ -1262,6 +1278,7 @@ namespace AmongUsModManager.Pages
     {
         public string ModName { get; set; } = "";
         public string LatestTag { get; set; } = "";
+        public string LatestDisplayVersion { get; set; } = "";
         public string PreReleaseLabel => IsPreRelease ? " ・プレリリース" : "";
         public string CurrentVersion { get; set; } = "";
         public string PublishedAt { get; set; } = "";

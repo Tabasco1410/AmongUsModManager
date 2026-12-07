@@ -1,10 +1,15 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.ComponentModel;
+using System.Runtime.CompilerServices;
+using System.Text.Json.Serialization;
 
 namespace AmongUsModManager.Models
 {
-    public class VanillaPathInfo
+    public class VanillaPathInfo : INotifyPropertyChanged
     {
+        private string _displayVersion = "";
+
         public string Name { get; set; } = "";
         public string Path { get; set; } = "";
         public string? GitHubOwner { get; set; }
@@ -16,6 +21,23 @@ namespace AmongUsModManager.Models
         public bool GitHubLinkDisabled { get; set; } = false;
         // フォルダが属するプラットフォーム (Steam / Epic / MSStore / Itch / Manual / "")
         public string? Platform { get; set; } = "";
+        [JsonIgnore]
+        public string DisplayVersion
+        {
+            get => _displayVersion;
+            set
+            {
+                if (_displayVersion == value) return;
+                _displayVersion = value;
+                OnPropertyChanged();
+            }
+        }
+
+        public event PropertyChangedEventHandler? PropertyChanged;
+
+        private void OnPropertyChanged([CallerMemberName] string? propertyName = null)
+            => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
+
         // x:Bind 用の表示ラベル
         public string PlatformLabel => Platform switch
         {

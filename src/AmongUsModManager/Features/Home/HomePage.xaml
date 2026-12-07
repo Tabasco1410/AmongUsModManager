@@ -167,7 +167,7 @@
                                             </StackPanel>
                                             <TextBlock FontSize="12"
                                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}">
-                                                <Run Text="{x:Bind LatestTag}"/>
+                                                <Run Text="{x:Bind LatestDisplayVersion}"/>
                                                 <Run Text="{x:Bind PreReleaseLabel}"/>
                                                 <Run Text=" · "/>
                                                 <Run Text="{x:Bind PublishedAt}"/>
@@ -302,7 +302,7 @@
                                             </StackPanel>
                                             <TextBlock FontSize="12"
                                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}">
-                                                <Run Text="{x:Bind TagName}"/>
+                                                <Run Text="{x:Bind DisplayTitle}"/>
                                                 <Run Text="{x:Bind PreReleaseLabel}"/>
                                                 <Run Text=" · "/>
                                                 <Run Text="{x:Bind PublishedAt}"/>

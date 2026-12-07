@@ -12,6 +12,10 @@ namespace AmongUsModManager.Services
     {
         private static readonly SemaphoreSlim RequestGate = new(4);
 
+        public static bool IsNebulaRepository(string? owner, string? repository)
+            => string.Equals(owner, "Dolly1016", System.StringComparison.OrdinalIgnoreCase)
+                && string.Equals(repository, "Nebula", System.StringComparison.OrdinalIgnoreCase);
+
         public static async Task<List<GitHubRelease>?> GetReleasesAsync(
             HttpClient httpClient, string owner, string repository)
         {

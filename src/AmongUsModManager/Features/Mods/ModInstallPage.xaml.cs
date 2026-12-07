@@ -1,5 +1,6 @@
 ﻿using AmongUsModManager.Models;
 using AmongUsModManager.Models.Services;
+using AmongUsModManager.Services;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media.Imaging;
@@ -476,10 +477,6 @@ namespace AmongUsModManager.Pages
             catch (Exception ex) { LogService.Error("ModInstallPage", "URL解析エラー", ex); ShowStatus("URL解析エラー: " + ex.Message); }
         }
 
-        private static bool IsNebulaRepository(string owner, string repository)
-            => owner.Equals("Dolly1016", StringComparison.OrdinalIgnoreCase)
-                && repository.Equals("Nebula", StringComparison.OrdinalIgnoreCase);
-
         private sealed record ReleaseVersionOption(GitHubRelease Release, string DisplayName);
 
         private async Task FetchGitHubData(string owner, string repo, string modName)
@@ -509,8 +506,8 @@ namespace AmongUsModManager.Pages
                     VersionCombo.ItemsSource = _currentReleases
                         .Select(release => new ReleaseVersionOption(
                             release,
-                            IsNebulaRepository(owner, repo) && !string.IsNullOrWhiteSpace(release.name)
-                                ? release.name
+                            ModReleaseService.IsNebulaRepository(owner, repo)
+                                ? release.DisplayTitle
                                 : release.tag_name))
                         .ToList();
                     VersionCombo.DisplayMemberPath = nameof(ReleaseVersionOption.DisplayName);

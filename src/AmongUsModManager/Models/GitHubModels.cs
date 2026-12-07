@@ -7,6 +7,7 @@ namespace AmongUsModManager.Models
     {
         public string tag_name { get; set; } = "";
         public string? name { get; set; }
+        public string DisplayTitle => string.IsNullOrWhiteSpace(name) ? tag_name : name;
         public string? body { get; set; }
         public DateTime? published_at { get; set; }
         public string? html_url { get; set; }

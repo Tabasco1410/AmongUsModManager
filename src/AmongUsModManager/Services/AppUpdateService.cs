@@ -5,8 +5,10 @@ using System.Globalization;
 using System.IO;
 using System.Net.Http;
 using System.Net.Http.Json;
+using System.Text;
 using System.Threading.Tasks;
 using Microsoft.UI.Xaml;
+using AmongUsModManager.Services;
 
 namespace AmongUsModManager.Models.Services
 {
@@ -195,11 +197,15 @@ namespace AmongUsModManager.Models.Services
                 string currentDir = AppContext.BaseDirectory.TrimEnd('\\', '/');
                 string installArgs = $"/SILENT /SUPPRESSMSGBOXES /UPDATE \"/DIR={currentDir}\"";
 
-                Process.Start(new ProcessStartInfo(tempPath)
+                using var installerProcess = Process.Start(new ProcessStartInfo(tempPath)
                 {
                     Arguments = installArgs,
                     UseShellExecute = true,
                 });
+                if (installerProcess == null)
+                    throw new InvalidOperationException("更新インストーラーを起動できませんでした。");
+
+                ScheduleInstallerCleanup(installerProcess.Id, tempPath);
 
                 Application.Current.Exit();
                 return true;
@@ -211,6 +217,29 @@ namespace AmongUsModManager.Models.Services
             try { File.Copy(tempPath, destZip, overwrite: true); } catch { }
             Process.Start(new ProcessStartInfo(downloadsFolder) { UseShellExecute = true });
             return true;
+        }
+
+        private static void ScheduleInstallerCleanup(int installerProcessId, string installerPath)
+        {
+            string escapedPath = installerPath.Replace("'", "''");
+            string command =
+                $"$ErrorActionPreference = 'SilentlyContinue'; Wait-Process -Id {installerProcessId}; Remove-Item -LiteralPath '{escapedPath}' -Force";
+            string encodedCommand = Convert.ToBase64String(Encoding.Unicode.GetBytes(command));
+
+            try
+            {
+                Process.Start(new ProcessStartInfo("powershell.exe",
+                    $"-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -EncodedCommand {encodedCommand}")
+                {
+                    CreateNoWindow = true,
+                    UseShellExecute = false,
+                    WindowStyle = ProcessWindowStyle.Hidden
+                });
+            }
+            catch (Exception ex)
+            {
+                LogService.Error("AppUpdateService", "更新インストーラーの削除を予約できませんでした", ex);
+            }
         }
 
         private class GitHubReleaseInfo
