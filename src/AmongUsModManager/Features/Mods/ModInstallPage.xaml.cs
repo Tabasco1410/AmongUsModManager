@@ -476,6 +476,12 @@ namespace AmongUsModManager.Pages
             catch (Exception ex) { LogService.Error("ModInstallPage", "URL解析エラー", ex); ShowStatus("URL解析エラー: " + ex.Message); }
         }
 
+        private static bool IsNebulaRepository(string owner, string repository)
+            => owner.Equals("Dolly1016", StringComparison.OrdinalIgnoreCase)
+                && repository.Equals("Nebula", StringComparison.OrdinalIgnoreCase);
+
+        private sealed record ReleaseVersionOption(GitHubRelease Release, string DisplayName);
+
         private async Task FetchGitHubData(string owner, string repo, string modName)
         {
             ShowDetailPanel();
@@ -500,7 +506,14 @@ namespace AmongUsModManager.Pages
                     $"https://api.github.com/repos/{owner}/{repo}/releases");
                 if (_currentReleases?.Count > 0)
                 {
-                    VersionCombo.ItemsSource   = _currentReleases.Select(r => r.tag_name).ToList();
+                    VersionCombo.ItemsSource = _currentReleases
+                        .Select(release => new ReleaseVersionOption(
+                            release,
+                            IsNebulaRepository(owner, repo) && !string.IsNullOrWhiteSpace(release.name)
+                                ? release.name
+                                : release.tag_name))
+                        .ToList();
+                    VersionCombo.DisplayMemberPath = nameof(ReleaseVersionOption.DisplayName);
                     VersionCombo.SelectedIndex = 0;
                     LogService.Info("ModInstallPage", $"リリース {_currentReleases.Count} 件取得");
                 }
@@ -546,7 +559,10 @@ namespace AmongUsModManager.Pages
                     $"https://api.github.com/repos/{preset.Owner}/{preset.Repository}/releases");
                 if (_currentReleases?.Count > 0)
                 {
-                    VersionCombo.ItemsSource   = _currentReleases.Select(r => r.tag_name).ToList();
+                    VersionCombo.ItemsSource = _currentReleases
+                        .Select(release => new ReleaseVersionOption(release, release.tag_name))
+                        .ToList();
+                    VersionCombo.DisplayMemberPath = nameof(ReleaseVersionOption.DisplayName);
                     VersionCombo.SelectedIndex = 0;
                 }
                 else ShowStatus("Reactorのリリース情報が見つかりませんでした。");
@@ -561,9 +577,9 @@ namespace AmongUsModManager.Pages
 
         private void VersionCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
-            if (VersionCombo.SelectedItem is string tagName && _currentReleases != null)
+            if (VersionCombo.SelectedItem is ReleaseVersionOption selected)
             {
-                var release = _currentReleases.FirstOrDefault(r => r.tag_name == tagName);
+                var release = selected.Release;
                 if (release != null)
                 {
                     List<string> assets = _selectedMod?.IsReactor == true
@@ -587,7 +603,7 @@ namespace AmongUsModManager.Pages
 
                     // フォルダ名はMod名のみ（バージョンは含めない）
                     InstallFolderName.Text = SelectedModTitle.Text;
-                    LogService.Debug("ModInstallPage", $"バージョン選択: {tagName}, アセット数: {assets.Count}");
+                    LogService.Debug("ModInstallPage", $"バージョン選択: {release.tag_name}, アセット数: {assets.Count}");
                 }
             }
         }
@@ -612,7 +628,7 @@ namespace AmongUsModManager.Pages
                 return;
             }
 
-            var release = _currentReleases?.FirstOrDefault(r => r.tag_name == (string?)VersionCombo.SelectedItem);
+            var release = (VersionCombo.SelectedItem as ReleaseVersionOption)?.Release;
             if (release == null) { await ShowError("バージョン情報を取得できません。"); return; }
 
             EnsureProgressDialog();
