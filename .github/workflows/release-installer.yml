@@ -129,7 +129,7 @@ jobs:
 
           gh release create $env:RELEASE_TAG $installer @releaseTargetArguments `
             --draft `
-            --title "AmongUsModManager ($env:RELEASE_TAG)" `
+            --title "AmongUsModManager $installerVersion" `
             --notes $releaseNotes
           if ($LASTEXITCODE -ne 0) {
             exit $LASTEXITCODE
