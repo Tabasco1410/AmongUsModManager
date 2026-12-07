@@ -1,0 +1,114 @@
+name: Build release installer
+
+on:
+  push:
+    tags:
+      - '*'
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Release tag (same as the app version; a v prefix is optional)
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build-installer:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate release tag and source versions
+        shell: pwsh
+        env:
+          RELEASE_TAG: ${{ inputs.release_tag || github.ref_name }}
+        run: |
+          $tagVersion = $env:RELEASE_TAG
+          if ($tagVersion.StartsWith('v', [StringComparison]::Ordinal)) {
+            $tagVersion = $tagVersion.Substring(1)
+          }
+
+          $appSource = Get-Content .\src\AmongUsModManager\App.xaml.cs -Raw
+          if ($appSource -notmatch 'AppVersion\s*\{\s*get;\s*\}\s*=\s*"(?<version>[^"]+)"') {
+            throw "Could not read AppVersion from App.xaml.cs."
+          }
+          $appVersion = $Matches.version
+
+          [xml]$project = Get-Content .\src\AmongUsModManager\AmongUsModManager.csproj -Raw
+          $displayVersion = [string]$project.Project.PropertyGroup[0].ApplicationDisplayVersion
+          if ($tagVersion -ne $appVersion -or $appVersion -ne $displayVersion) {
+            throw "Release tag '$env:RELEASE_TAG' (version '$tagVersion') must match AppVersion '$appVersion' and display version '$displayVersion'."
+          }
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Install Inno Setup
+        run: choco install innosetup --yes --no-progress
+
+      - name: Prepare application builds
+        run: powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\installer\prepare.ps1
+
+      - name: Verify built application version
+        shell: pwsh
+        env:
+          RELEASE_TAG: ${{ inputs.release_tag || github.ref_name }}
+        run: |
+          $tagVersion = $env:RELEASE_TAG
+          if ($tagVersion.StartsWith('v', [StringComparison]::Ordinal)) {
+            $tagVersion = $tagVersion.Substring(1)
+          }
+          $productVersion = (Get-Item .\installer\payload\win-x64\AmongUsModManager.exe).VersionInfo.ProductVersion
+          if ($tagVersion -ne $productVersion) {
+            throw "Release tag '$env:RELEASE_TAG' must match built product version '$productVersion'."
+          }
+
+      - name: Compile installer
+        shell: pwsh
+        run: |
+          $compiler = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $compiler)) {
+            throw "Inno Setup Compiler was not found at: $compiler"
+          }
+          & $compiler .\installer\AmongUsModManager.iss
+          if ($LASTEXITCODE -ne 0) {
+            exit $LASTEXITCODE
+          }
+
+      - name: Create draft release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag || github.ref_name }}
+        run: |
+          $installerVersion = $env:RELEASE_TAG
+          if ($installerVersion.StartsWith('v', [StringComparison]::Ordinal)) {
+            $installerVersion = $installerVersion.Substring(1)
+          }
+          $installer = ".\installer\output\AmongUsModManager_Setup-$installerVersion.exe"
+          if (-not (Test-Path $installer)) {
+            throw "The installer was not created: $installer"
+          }
+
+          $releaseTargetArguments = @()
+          if ($env:GITHUB_EVENT_NAME -eq 'workflow_dispatch') {
+            gh api "repos/$env:GITHUB_REPOSITORY/git/ref/tags/$env:RELEASE_TAG" *> $null
+            if ($LASTEXITCODE -eq 0) {
+              throw "Tag '$env:RELEASE_TAG' already exists. Use a new release tag."
+            }
+            $releaseTargetArguments = @('--target', $env:GITHUB_SHA)
+          }
+          else {
+            $releaseTargetArguments = @('--verify-tag')
+          }
+
+          gh release create $env:RELEASE_TAG $installer @releaseTargetArguments `
+            --draft `
+            --title "Among Us Mod Manager $env:RELEASE_TAG" `
+            --generate-notes
+          if ($LASTEXITCODE -ne 0) {
+            exit $LASTEXITCODE
+          }
