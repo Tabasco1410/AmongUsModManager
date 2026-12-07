@@ -24,7 +24,7 @@
 
 ## そのほかのページと画像
 
-FAQ、アプリ紹介、ダウンロード案内は `website/public/pages/`、トップページは `website/public/index.html`、共通の表示デザインは `website/public/common.css`、メニューなどの共通処理は `website/public/common.js` にあります。トップページのギャラリー画像は `website/public/images/` に置き、`index.html` の `GALLERY_ITEMS` に登録します。
+FAQ、アプリ紹介、ダウンロード案内は `website/public/pages/`、トップページは `website/public/index.html`、共通の表示デザインは `website/public/common.css`、メニューなどの共通処理は `website/public/common.js` にあります。FAQの質問と回答は `website/public/data/help-questions.json` で管理し、アプリ内ヘルプも同じファイルを参照します。トップページのギャラリー画像は `website/public/images/` に置き、`index.html` の `GALLERY_ITEMS` に登録します。
 
 ## 公開前の確認
 

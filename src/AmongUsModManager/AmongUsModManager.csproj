@@ -155,7 +155,9 @@
 		<Content Include="Resources\string.csv">
 			<CopyToOutputDirectory>Always</CopyToOutputDirectory>
 		</Content>
-		<Content Include="Resources\HelpQuestions.json">
+		<Content Include="..\..\website\public\data\help-questions.json">
+			<Link>Resources\HelpQuestions.json</Link>
+			<TargetPath>Resources\HelpQuestions.json</TargetPath>
 			<CopyToOutputDirectory>Always</CopyToOutputDirectory>
 		</Content>
 	</ItemGroup>

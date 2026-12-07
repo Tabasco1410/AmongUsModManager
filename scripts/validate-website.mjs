@@ -22,6 +22,7 @@ for (const file of [
   "pages/releases.html",
   "pages/news.html",
   "pages/faq.html",
+  "data/help-questions.json",
   "pages/contact.html",
   "pages/about.html",
   "Tabasco.html",
@@ -61,6 +62,46 @@ for (const article of news) {
   requireFile(path.join("News", article.contentFile));
 }
 
+const helpTopics = JSON.parse(
+  readFileSync(path.join(websiteRoot, "data", "help-questions.json"), "utf8"),
+);
+if (!Array.isArray(helpTopics)) {
+  throw new Error("data/help-questions.json must contain an array.");
+}
+
+const topicIds = new Set();
+const questionIds = new Set();
+let helpQuestionCount = 0;
+for (const topic of helpTopics) {
+  if (
+    typeof topic.id !== "string" ||
+    !topic.id ||
+    topicIds.has(topic.id) ||
+    typeof topic.title !== "string" ||
+    !topic.title ||
+    !Array.isArray(topic.questions)
+  ) {
+    throw new Error("data/help-questions.json contains an invalid topic.");
+  }
+  topicIds.add(topic.id);
+
+  for (const question of topic.questions) {
+    if (
+      typeof question.id !== "string" ||
+      !question.id ||
+      questionIds.has(question.id) ||
+      typeof question.question !== "string" ||
+      !question.question ||
+      typeof question.answer !== "string" ||
+      !question.answer
+    ) {
+      throw new Error("data/help-questions.json contains an invalid or duplicate question.");
+    }
+    questionIds.add(question.id);
+    helpQuestionCount++;
+  }
+}
+
 const posts = JSON.parse(readFileSync(path.join(websiteRoot, "blog", "index.json"), "utf8"));
 if (!Array.isArray(posts)) {
   throw new Error("blog/index.json must contain an array.");
@@ -88,4 +129,6 @@ for (const post of posts) {
   }
 }
 
-console.log(`Website content validation passed: ${news.length} news articles, ${posts.length} blog posts.`);
+console.log(
+  `Website content validation passed: ${news.length} news articles, ${posts.length} blog posts, ${helpQuestionCount} FAQ questions.`,
+);

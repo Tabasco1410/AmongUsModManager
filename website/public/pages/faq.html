@@ -9,11 +9,17 @@
   <title>FAQ — Among Us Mod Manager</title>
   <link rel="icon" type="image/png" href="../assets/Icon.png">
   <style>
-    .faq-item{border-bottom:1px solid var(--border);padding:18px 0;}
-    .faq-item:last-child{border-bottom:none;}
-    .faq-q{font-weight:600;font-size:.93em;color:var(--text);margin-bottom:7px;display:flex;gap:9px;align-items:flex-start;}
+    .faq-search{width:100%;margin:0 0 16px;padding:10px 12px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text);font:inherit;}
+    .faq-topic{border-bottom:1px solid var(--border);}
+    .faq-topic:last-child{border-bottom:none;}
+    .faq-topic>summary{padding:16px 0;font-weight:600;color:var(--text);cursor:pointer;}
+    .faq-item{border-top:1px solid var(--border);padding:14px 0;}
+    .faq-item[hidden],.faq-topic[hidden]{display:none;}
+    .faq-q{font-weight:600;font-size:.93em;color:var(--text);display:flex;gap:9px;align-items:flex-start;cursor:pointer;}
     .faq-badge{font-family:var(--mono);font-size:.72em;background:var(--accent-g);color:var(--accent);padding:2px 7px;border-radius:4px;flex-shrink:0;margin-top:2px;}
-    .faq-a{font-size:.87em;color:var(--text-sec);line-height:1.75;padding-left:34px;}
+    .faq-a{font-size:.87em;color:var(--text-sec);line-height:1.75;padding:10px 0 2px 34px;}
+    .faq-a code{font-family:var(--mono);background:var(--surface);padding:1px 4px;border-radius:4px;}
+    .faq-status{font-size:.88em;color:var(--text-sec);padding:12px 0;}
   </style>
   <script src="../theme-init.js"></script>
   <link rel="stylesheet" href="../common.css">
@@ -24,25 +30,134 @@
 <main>
   <div class="container">
     <h1 class="page-title">FAQ</h1>
-    <p class="page-desc">よくある質問をまとめています。解決しない場合は<a href="contact.html">お問い合わせフォーム</a>からご連絡ください。</p>
-    <div class="card" style="padding:6px 24px;">
-      <div class="faq-item">
-        <div class="faq-q"><span class="faq-badge">Q</span>不明な発行元の警告が表示されます</div>
-        <div class="faq-a">Windowsが証明書のないアプリに対して表示する標準的な警告です。ソースコードはGitHubで公開していますので、安全性が気になる方はそちらをご確認ください。</div>
-      </div>
-      <div class="faq-item">
-        <div class="faq-q"><span class="faq-badge">Q</span>Modがインストールできません</div>
-        <div class="faq-a">全てのModに対応しているわけではありません。有名なModの多く（BepInEx系）には対応していますが、対応可否が不明な場合はGitHubリンク等を確認の上、開発者にお尋ねください。</div>
-      </div>
-      <div class="faq-item">
-        <div class="faq-q"><span class="faq-badge">Q</span>アプリがアップデートできません</div>
-        <div class="faq-a">バージョン末尾に「s」がついている版はアプリ内更新非対応です。公式サイトから最新版を再ダウンロードしてください。</div>
-      </div>
-    </div>
+    <p class="page-desc">アプリ内ヘルプと同じ内容を掲載しています。解決しない場合は<a href="contact.html">お問い合わせフォーム</a>からご連絡ください。</p>
+    <input class="faq-search" id="faq-search" type="search" placeholder="質問や回答を検索" aria-label="FAQを検索">
+    <p class="faq-status" id="faq-status" role="status">FAQを読み込んでいます...</p>
+    <div class="card" id="faq-list" style="padding:6px 24px;"></div>
     <footer class="page-footer">&copy; 2025 Among Us Mod Manager / Tabasco1410</footer>
   </div>
 </main>
 <button id="back-to-top">↑</button>
 <script src="../common.js"></script>
+<script>
+const faqSearch = document.getElementById('faq-search');
+const faqStatus = document.getElementById('faq-status');
+const faqList = document.getElementById('faq-list');
+const websitePages = {
+  Contact: 'contact.html',
+  Version: 'releases.html',
+  About: 'about.html'
+};
+
+function appendInlineContent(container, text) {
+  const pattern = /`([^`]+)`|\[([^\]]+)\]\(([^)]+)\)/g;
+  let position = 0;
+  let match;
+  while ((match = pattern.exec(text)) !== null) {
+    container.append(document.createTextNode(text.slice(position, match.index)));
+    if (match[1]) {
+      const code = document.createElement('code');
+      code.textContent = match[1];
+      container.append(code);
+    } else {
+      const label = match[2];
+      const target = match[3].trim();
+      let href = '';
+      if (target.startsWith('app:')) {
+        const page = target.slice(4);
+        href = websitePages[page] || '';
+      } else {
+        try {
+          const url = new URL(target);
+          if (url.protocol === 'https:') href = url.href;
+        } catch {
+          href = '';
+        }
+      }
+
+      if (href) {
+        const link = document.createElement('a');
+        link.href = href;
+        link.textContent = label;
+        if (href.startsWith('https://')) {
+          link.target = '_blank';
+          link.rel = 'noopener noreferrer';
+        }
+        container.append(link);
+      } else {
+        container.append(document.createTextNode(label));
+      }
+    }
+    position = match.index + match[0].length;
+  }
+  container.append(document.createTextNode(text.slice(position)));
+}
+
+function renderFaq(topics) {
+  let questionCount = 0;
+  for (const topic of topics) {
+    const section = document.createElement('details');
+    section.className = 'faq-topic';
+    const heading = document.createElement('summary');
+    heading.textContent = topic.title;
+    section.append(heading);
+
+    for (const question of topic.questions) {
+      questionCount++;
+      const item = document.createElement('details');
+      item.className = 'faq-item';
+      item.dataset.search = `${topic.title} ${question.question} ${question.answer}`.toLocaleLowerCase();
+
+      const prompt = document.createElement('summary');
+      prompt.className = 'faq-q';
+      const badge = document.createElement('span');
+      badge.className = 'faq-badge';
+      badge.textContent = 'Q';
+      prompt.append(badge);
+      appendInlineContent(prompt, question.question);
+
+      const answer = document.createElement('div');
+      answer.className = 'faq-a';
+      appendInlineContent(answer, question.answer);
+      item.append(prompt, answer);
+      section.append(item);
+    }
+
+    faqList.append(section);
+  }
+  faqStatus.textContent = `${topics.length}カテゴリ・${questionCount}件の質問`;
+  updateFaqSearch();
+}
+
+function updateFaqSearch() {
+  const query = faqSearch.value.trim().toLocaleLowerCase();
+  let visibleCount = 0;
+  for (const topic of faqList.querySelectorAll('.faq-topic')) {
+    let topicCount = 0;
+    for (const item of topic.querySelectorAll('.faq-item')) {
+      item.hidden = query.length > 0 && !item.dataset.search.includes(query);
+      if (!item.hidden) {
+        topicCount++;
+        visibleCount++;
+      }
+    }
+    topic.hidden = topicCount === 0;
+    if (query && topicCount > 0) topic.open = true;
+  }
+  faqStatus.textContent = visibleCount === 0 ? '一致する質問がありません。' : `${visibleCount}件の質問`;
+}
+
+faqSearch.addEventListener('input', updateFaqSearch);
+fetch('../data/help-questions.json')
+  .then(response => {
+    if (!response.ok) throw new Error(`FAQ data request failed: ${response.status}`);
+    return response.json();
+  })
+  .then(renderFaq)
+  .catch(error => {
+    console.error(error);
+    faqStatus.textContent = 'FAQを読み込めませんでした。時間をおいて再読み込みしてください。';
+  });
+</script>
 </body>
 </html>
